@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Scolarité</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles/moderne.css" />
+    <link rel="stylesheet" href="/styles/commun.css" />
+    <script type="module" src="/js/application.js"></script>
+  </head>
+  <body class="page-application">
+    <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+    <header class="entete">
+      <button id="bouton-menu" type="button" class="bouton-menu secondaire" aria-expanded="false" aria-controls="menu">Menu</button>
+      <a class="marque" href="#accueil"><img class="logo" src="/favicon.svg" alt="" width="32" height="32" />Scolarité</a>
+      <span class="espace"></span>
+      <p id="etablissement" class="etablissement"></p>
+      <a class="compte" href="#profil">
+        <span id="avatar" class="avatar" aria-hidden="true"></span>
+        <span id="compte" class="nom-compte"></span>
+      </a>
+      <button id="deconnexion" type="button" class="secondaire"><span class="libelle">Se déconnecter</span></button>
+    </header>
+
+    <div class="cadre">
+      <nav id="menu" class="menu" aria-label="Menu principal"></nav>
+      <main id="contenu" class="contenu" tabindex="-1">
+        <h1>Scolarité</h1>
+        <p class="chargement" role="status">Chargement…</p>
+      </main>
+    </div>
+    <noscript><p class="message erreur">Cette application a besoin de JavaScript.</p></noscript>
+  </body>
+</html>

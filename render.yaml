@@ -1,0 +1,31 @@
+# Render (Blueprint) : l'API en service web gratuit, construite depuis le Dockerfile.
+# Render › New › Blueprint › dépôt bp-0.0 : il lit ce fichier et demande DATABASE_URL.
+# Offre gratuite : le service s'endort après 15 min sans visite (réveil ≈ 1 min).
+services:
+  - type: web
+    name: scolarite
+    runtime: docker
+    plan: free
+    region: frankfurt # UE (données personnelles), proche de la base Supabase (Stockholm)
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/sante
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Adresse publique (https) : elle sert à écrire les liens des e-mails.
+      - key: APP_URL
+        sync: false
+      # Serveur d'envoi des e-mails : smtps://utilisateur:motdepasse@serveur:465
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Nombre de proxys devant l'API (Cloudflare, Render). À VÉRIFIER au déploiement : trop bas, tous les
+      # visiteurs partagent la même limite de connexion ; trop haut, un visiteur peut falsifier son adresse.
+      - key: TRUST_PROXY
+        sync: false
+      # Rôle api de la base Supabase (voir .env.supabase, ligne SUPABASE_DATABASE_URL).
+      - key: DATABASE_URL
+        sync: false

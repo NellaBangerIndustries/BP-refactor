@@ -1,0 +1,14 @@
+// Cloudflare (offre gratuite) : Worker qui relaie l'adresse workers.dev vers l'API sur Render.
+// Déploiement : npx wrangler deploy (après npx wrangler login).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scolarite",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "vars": {
+    // Adresse du service Render (onglet du service, en haut) ; à mettre à jour si elle change.
+    "ORIGINE": "https://scolarite-zyr6.onrender.com"
+  },
+  "observability": { "enabled": true }
+}

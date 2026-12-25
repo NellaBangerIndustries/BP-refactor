@@ -1,0 +1,38 @@
+/* Compléments communs aux deux interfaces (moderne et classique). */
+@layer reset, jetons, base, composants, mise-en-page, pages, utilitaires;
+
+@layer utilitaires {
+  html[data-taille='grande'] { font-size: 118.75%; }
+  /* Contraste du lien d'évitement en thème sombre (2,3:1 dans la feuille classique d'origine). */
+  .lien-evitement, .lien-evitement:focus { color: var(--primaire-texte-sur); }
+}
+
+@layer composants {
+  .champ { display: grid; gap: 0.35rem; align-content: start; }
+  .champ > .aide { font-size: 0.85rem; }
+  .choix-reglage { display: grid; gap: 0.25rem; margin-top: 1rem; }
+  .choix-reglage .choix { display: flex; }
+  /* Retient les textes « visuellement-cache » des boutons : sans cela, ils élargissent la page. */
+  .tableau { position: relative; }
+  td button, td a.bouton { white-space: nowrap; overflow-wrap: normal; }
+  .horaires { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.75rem 1.25rem; }
+  .horaires > .aide { grid-column: 1 / -1; }
+  .choix-multiple { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+  .choix-multiple .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.25rem 1.25rem; padding-left: 1.75rem; }
+  .champ-annee { max-width: 16rem; margin-bottom: 1rem; }
+  .panneau .tableau + .formulaire { margin-top: 1.25rem; }
+  .badge { white-space: nowrap; overflow-wrap: normal; }
+  .dialogue {
+    margin: auto; width: min(30rem, calc(100% - 2rem)); padding: 1.5rem;
+    border: 1px solid var(--bord); border-radius: var(--rayon-grand);
+    background: var(--surface); color: var(--texte); box-shadow: var(--ombre-haute);
+  }
+  .dialogue::backdrop { background: rgb(10 20 25 / 0.5); }
+  .dialogue form { display: grid; gap: 1.5rem; }
+  .dialogue .actions { justify-content: flex-end; }
+  .liens-acces { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 1.5rem; }
+  .page-texte { max-width: 52rem; margin-inline: auto; }
+  .page-texte .panneau > * + * { margin-top: 0.75rem; }
+  a.compte { text-decoration: none; }
+  a.compte:hover { text-decoration: underline; }
+}

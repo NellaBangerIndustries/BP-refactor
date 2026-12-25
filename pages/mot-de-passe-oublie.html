@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Mot de passe oublié — Scolarité</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles/moderne.css" />
+    <link rel="stylesheet" href="/styles/commun.css" />
+    <script type="module" src="/js/pages/mot-de-passe-oublie.js"></script>
+  </head>
+  <body class="page-connexion">
+    <header class="connexion-marque">
+      <p class="marque"><img class="logo" src="/favicon.svg" alt="" width="44" height="44" />Scolarité</p>
+      <p>La gestion de votre école ou de votre conservatoire, au même endroit.</p>
+      <ul>
+        <li>Familles, élèves et enseignants</li>
+        <li>Cours, séances et inscriptions</li>
+        <li>Données cloisonnées par établissement</li>
+      </ul>
+    </header>
+
+    <main class="zone-connexion">
+      <div class="carte-connexion">
+        <h1>Mot de passe oublié</h1>
+        <p class="sous-titre">Indiquez votre adresse : vous recevrez un lien pour en choisir un nouveau.</p>
+        <form id="formulaire" novalidate>
+          <div class="champ">
+            <label for="email">Adresse e-mail</label>
+            <input id="email" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div id="message"></div>
+          <button type="submit">Recevoir le lien</button>
+        </form>
+        <p class="liens-acces"><a href="/connexion">Retour à la connexion</a> <a href="/confidentialite">Confidentialité</a></p>
+      </div>
+    </main>
+  </body>
+</html>

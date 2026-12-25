@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+var
+var-*.log
+.git
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+test
+db
+scripts
+cloudflare
+.wrangler
