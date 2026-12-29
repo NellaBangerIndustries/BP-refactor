@@ -1,6 +1,7 @@
 // Organisation des écrans de fiches : sections, onglets, colonnes des listes, sous-listes liées.
 
 import { api, el } from '../commun.js';
+import { INFOS_SITUATION } from '../infos.js';
 
 // --- Organisation des écrans ------------------------------------------------------
 
@@ -35,14 +36,14 @@ function rangSituation(champFinPrevue) {
 /** Situation d'un prêt ou d'un emprunt : rendu, en retard, ou en cours. */
 function situation(champFinPrevue) {
   return (l) => {
-    if (l.date_retour) return el('span', { class: 'badge neutre' }, 'Rendu');
-    if (l[champFinPrevue] && l[champFinPrevue] < aujourdhui()) return el('span', { class: 'badge inactif' }, 'En retard');
-    return el('span', { class: 'badge' }, 'En cours');
+    if (l.date_retour) return el('span', { class: 'badge neutre', 'data-info': INFOS_SITUATION.rendu }, 'Rendu');
+    if (l[champFinPrevue] && l[champFinPrevue] < aujourdhui()) return el('span', { class: 'badge inactif', 'data-info': INFOS_SITUATION.retard }, 'En retard');
+    return el('span', { class: 'badge', 'data-info': INFOS_SITUATION.enCours }, 'En cours');
   };
 }
 
 /** Action en un clic : enregistrer le retour d'un prêt ou d'un emprunt (aujourd'hui). */
-const RETOUR = { libelle: 'Enregistrer le retour', si: (l) => !l.date_retour, valeurs: () => ({ date_retour: aujourdhui() }), annonce: 'Retour enregistré.' };
+const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la date d’aujourd’hui.', si: (l) => !l.date_retour, valeurs: () => ({ date_retour: aujourdhui() }), annonce: 'Retour enregistré.' };
 
 /**
  * Par entité : titre de l'onglet, nom d'une fiche, colonnes de la liste, sous-listes
@@ -53,7 +54,7 @@ const RETOUR = { libelle: 'Enregistrer le retour', si: (l) => !l.date_retour, va
  *  - libelles / aides : nom et texte d'aide d'un champ ;
  *  - unParmi : groupes de champs dont exactement un doit être rempli (la base l'impose aussi) ;
  *  - calculees : colonnes de liste calculées ({ titre, rendu }) ;
- *  - actions : actions en un clic ({ libelle, si(ligne), valeurs(), annonce }) ;
+ *  - actions : actions en un clic ({ libelle, info, si(ligne), valeurs(), annonce }) ;
  *  - automatiques : champs que la base remplit s'ils sont laissés vides à la création.
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
@@ -270,7 +271,7 @@ export const ECRANS = {
     },
     cacher: ['facture_id'],
     unParmi: [['materiel_id', 'salle_id']],
-    calculees: [{ titre: 'Situation', rendu: situation('date_fin_prevue'), tri: 'situation', valeurTri: rangSituation('date_fin_prevue') }],
+    calculees: [{ titre: 'Situation', info: INFOS_SITUATION.colonne, rendu: situation('date_fin_prevue'), tri: 'situation', valeurTri: rangSituation('date_fin_prevue') }],
     actions: [RETOUR],
   },
   'ressources.maintenance': {
@@ -278,7 +279,7 @@ export const ECRANS = {
     aides: { periodicite_mois: 'Pour un entretien qui revient : tous les combien de mois.' },
     unParmi: [['materiel_id', 'salle_id']],
     enfants: [{ entite: 'ressources.prestation', par: 'maintenance_id', titre: 'Interventions liées' }],
-    actions: [{ libelle: 'Marquer réalisé', si: (l) => l.realisee !== 'true', valeurs: () => ({ realisee: 'true' }), annonce: 'Entretien marqué réalisé.' }],
+    actions: [{ libelle: 'Marquer réalisé', info: 'L’entretien est fait.', si: (l) => l.realisee !== 'true', valeurs: () => ({ realisee: 'true' }), annonce: 'Entretien marqué réalisé.' }],
   },
   'ressources.prestation': {
     titre: 'Interventions', fiche: 'intervention', liste: ['date_intervention', 'description', 'materiel_id', 'salle_id', 'prestataire_id', 'cout'],
@@ -302,7 +303,7 @@ export const ECRANS = {
   'ressources.emprunt_media': {
     titre: 'Emprunts', fiche: 'emprunt', liste: ['exemplaire_id', 'emprunteur_id', 'date_emprunt', 'date_retour_prevue', 'date_retour', 'relances'],
     libelles: { emprunteur_id: 'Emprunteur' },
-    calculees: [{ titre: 'Situation', rendu: situation('date_retour_prevue'), tri: 'situation', valeurTri: rangSituation('date_retour_prevue') }],
+    calculees: [{ titre: 'Situation', info: INFOS_SITUATION.colonne, rendu: situation('date_retour_prevue'), tri: 'situation', valeurTri: rangSituation('date_retour_prevue') }],
     actions: [RETOUR],
   },
   'ressources.artiste': {

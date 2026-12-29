@@ -105,7 +105,7 @@ export function focaliserTri(cle) {
 }
 
 /**
- * Tableau à partir d'une liste d'objets ; `colonnes` : [{ cle, titre, rendu?, tri?, valeurTri? }].
+ * Tableau à partir d'une liste d'objets ; `colonnes` : [{ cle, titre, rendu?, tri?, valeurTri?, info? }].
  * `legende` nomme le tableau pour les lecteurs d'écran (caption) ; la zone qui défile
  * horizontalement est alors atteignable au clavier (tabindex) et nommée.
  *
@@ -132,10 +132,10 @@ export function tableau(lignes, colonnes, vide = 'Aucune donnée.', legende, opt
   };
   const enTete = (c) => {
     const titre = c.titre || el('span', { class: 'visuellement-cache' }, 'Actions');
-    if (!c.tri) return el('th', { scope: 'col' }, titre);
+    if (!c.tri) return el('th', { scope: 'col' }, c.info ? el('span', { 'data-info': c.info, tabindex: '0' }, titre) : titre);
     const sens = etat?.cle === c.tri ? etat.sens : null;
     return el('th', { scope: 'col', 'aria-sort': sens ? (sens === 'asc' ? 'ascending' : 'descending') : undefined },
-      el('button', { type: 'button', class: 'tri', 'data-tri': c.tri, onclick: () => trier(c) },
+      el('button', { type: 'button', class: 'tri', 'data-tri': c.tri, 'data-info': c.info, onclick: () => trier(c) },
         c.titre,
         el('span', { class: 'fleche', 'aria-hidden': 'true' }, sens === 'asc' ? '▲' : sens === 'desc' ? '▼' : '↕')));
   };

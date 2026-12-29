@@ -138,7 +138,7 @@ describe('Mot de passe oublié, invitations, profil, réglages (HTTP)', () => {
     const essai = (mdp: string, i: number) => new Navigateur(app).envoyer('post', '/api/auth/connexion', { email: adresse('bloque'), motDePasse: mdp }, { 'X-Forwarded-For': `10.0.0.${i}` });
     for (let i = 1; i <= 10; i++) expect((await essai('mauvais-mot-de-passe', i)).status).toBe(401);
     expect((await essai(MDP, 11)).status).toBe(429);
-  });
+  }, 30_000); // onze calculs scrypt, volontairement lents
 
   it('sert l’interface choisie, et ignore une valeur inconnue', async () => {
     const page = (cookie: string) => request(app.getHttpServer()).get('/connexion').set('Cookie', cookie).then((r) => r.text);

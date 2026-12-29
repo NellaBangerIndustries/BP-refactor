@@ -56,7 +56,7 @@ export async function panneauCoursEleve(eleveId, droits, apres) {
         { titre: 'Enseignant', rendu: (c) => c.enseignant ?? '—' },
         { titre: 'Depuis', rendu: (c) => (c.actif ? dateFr(c.entree) : `Arrêté le ${dateFr(c.sortie)}`) },
         { titre: '', rendu: (c) => (droits.modifier && c.actif
-          ? el('div', { class: 'actions' }, el('button', { type: 'button', class: 'danger', onclick: () => retirer(c) }, 'Retirer', pour(`${c.nom}, ${horaire(c)}`)))
+          ? el('div', { class: 'actions' }, el('button', { type: 'button', class: 'danger', 'data-info': 'Un cours déjà suivi est arrêté à la date du jour : ses absences et évaluations sont gardées.', onclick: () => retirer(c) }, 'Retirer', pour(`${c.nom}, ${horaire(c)}`)))
           : '') },
       ], 'Aucun cours pour cette année.', 'Cours de l’élève'),
       droits.modifier && d.annees.find((a) => a.id === d.annee).ouverte ? formulaireAjout(d) : '');

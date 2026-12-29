@@ -21,11 +21,11 @@ export async function afficherEtablissements(zone, _chemin, rafraichir) {
         titre: '',
         rendu: (o) =>
           o.id === etat.compte.organisation?.id
-            ? el('span', { class: 'badge' }, 'Établissement actif')
-            : el('button', { type: 'button', class: 'secondaire', onclick: () => choisir(o.id) }, 'Travailler ici', pour(o.nom)),
+            ? el('span', { class: 'badge', 'data-info': 'Vous travaillez dans cet établissement.' }, 'Établissement actif')
+            : el('button', { type: 'button', class: 'secondaire', 'data-info': 'Ouvre cet établissement : le menu montrera ses personnes, ses cours et ses salles.', onclick: () => choisir(o.id) }, 'Travailler ici', pour(o.nom)),
       },
     ], 'Aucun établissement pour l’instant.', 'Établissements'),
-    etat.compte.organisation ? el('button', { type: 'button', class: 'secondaire', onclick: () => choisir(null) }, 'Ne plus travailler dans un établissement') : '',
+    etat.compte.organisation ? el('button', { type: 'button', class: 'secondaire', 'data-info': 'Vous restez connecté, sans établissement ouvert.', onclick: () => choisir(null) }, 'Ne plus travailler dans un établissement') : '',
     el('h2', {}, 'Nouvel établissement'),
     el('p', { class: 'aide' }, 'Il est créé avec trois rôles : administration (tout), secrétariat, consultation.'),
     formulaire(

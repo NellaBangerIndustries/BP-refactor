@@ -3,6 +3,7 @@
 import { annoncer, api, el, message, tableau } from '../commun.js';
 import { avertir, confirmer } from '../dialogues.js';
 import { icone } from '../icones.js';
+import { infoColonne, INFOS_ONGLETS } from '../infos.js';
 import { panneauAccesEleve } from '../acces-eleve.js';
 import { panneauCoursEleve } from '../cours-eleve.js';
 import { ajoutMaterielSalle } from '../materiel-salle.js';
@@ -21,7 +22,7 @@ function colonnesListe(entite, description, exclues = []) {
       .filter((nom) => !exclues.includes(nom))
       .map((nom) => description.colonnes.find((c) => c.nom === nom))
       .filter(Boolean)
-      .map((c) => ({ titre: libelleColonne(c.nom, entite), rendu: (ligne) => affichage(c, ligne, entite), tri: c.nom, valeurTri: (ligne) => valeurTriable(c, ligne) })),
+      .map((c) => ({ titre: libelleColonne(c.nom, entite), info: ecran.aides?.[c.nom] ?? infoColonne(entite, c.nom), rendu: (ligne) => affichage(c, ligne, entite), tri: c.nom, valeurTri: (ligne) => valeurTriable(c, ligne) })),
     ...(ecran.calculees ?? []),
   ];
 }
@@ -44,7 +45,7 @@ function actionsRapides(entite, description, droits, ligne, ctx) {
   return (ECRANS[entite]?.actions ?? [])
     .filter((a) => a.si(ligne))
     .map((a) => {
-      const bouton = el('button', { type: 'button', class: 'secondaire' }, a.libelle, pour(ligne));
+      const bouton = el('button', { type: 'button', class: 'secondaire', 'data-info': a.info }, a.libelle, pour(ligne));
       bouton.addEventListener('click', async () => {
         bouton.disabled = true;
         try {
@@ -106,7 +107,7 @@ export async function afficherFiches(zone, section, chemin, rafraichir) {
   const [demandee, id] = chemin;
   const entite = demandee && ECRANS[demandee] && accessible(demandee) ? demandee : onglets[0];
   zone.append(el('nav', { class: 'onglets', 'aria-label': 'Rubriques de la section' },
-    onglets.map((e) => el('a', { href: `#${section}/${e}`, 'aria-current': e === entite ? 'page' : undefined }, ECRANS[e].titre))));
+    onglets.map((e) => el('a', { href: `#${section}/${e}`, 'data-info': INFOS_ONGLETS[e], 'aria-current': e === entite ? 'page' : undefined }, ECRANS[e].titre))));
 
   if (annonce) {
     zone.append(el('p', { class: 'message succes', role: 'status' }, annonce));
@@ -410,7 +411,7 @@ async function remplirSousListe(panneau, ctx, enfant, idParent) {
           actionsRapides(enfant.entite, description, droits, l, ctx),
           ouvrable(description) ? el('a', { class: 'bouton secondaire', href: `#${ctx.section}/${enfant.entite}/${l.id}` }, 'Ouvrir', pour(l)) : '',
           (enfant.detacher ? droits.modifier : droits.supprimer)
-            ? el('button', { type: 'button', class: 'danger', onclick: async () => {
+            ? el('button', { type: 'button', class: 'danger', 'data-info': enfant.detacher ?? `Supprime cette fiche (${ecran.fiche}), après confirmation.`, onclick: async () => {
                 if (await (enfant.detacher ? detacherFiche(enfant, description, l) : supprimerFiche(enfant.entite, description, l))) ctx.rafraichir();
               } }, 'Retirer', pour(l))
             : ''),

@@ -8,6 +8,11 @@ import { champ, formulaire, liste, pour } from '../formulaires.js';
 /** Rôles d'un compte ; sans rôle, c'est un espace personnel (élève) lié à une personne. */
 const rolesLisibles = (u, libelles) =>
   u.roles.length ? lisible(u.roles.map((r) => libelles.get(r) ?? r)) : u.eleve ? `Espace élève (${u.personne})` : u.personne ? `Sans rôle (${u.personne})` : 'Aucun rôle';
+const INFOS_ETAT = {
+  Actif: 'Peut se connecter.',
+  Invité: 'N’a pas encore choisi son mot de passe.',
+  Désactivé: 'Ne peut plus se connecter. Le compte peut être réactivé.',
+};
 const situation = (u) => (!u.actif ? 'Désactivé' : u.en_attente ? 'Invité' : 'Actif');
 
 export async function afficherUtilisateurs(zone, _chemin, rafraichir) {
@@ -36,10 +41,10 @@ export async function afficherUtilisateurs(zone, _chemin, rafraichir) {
       { cle: 'email', titre: 'E-mail', tri: 'email' },
       { titre: 'Rôles', rendu: (u) => rolesLisibles(u, libelles), tri: 'roles', valeurTri: (u) => rolesLisibles(u, libelles) },
       { cle: 'derniere_connexion', titre: 'Dernière connexion', tri: 'derniere_connexion' },
-      { titre: 'État', rendu: (u) => el('span', { class: u.actif ? (u.en_attente ? 'badge neutre' : 'badge') : 'badge inactif' }, situation(u)), tri: 'actif', valeurTri: situation },
+      { titre: 'État', info: 'Actif : peut se connecter. Invité : n’a pas encore choisi son mot de passe. Désactivé : ne peut plus se connecter.', rendu: (u) => el('span', { 'data-info': INFOS_ETAT[situation(u)], class: u.actif ? (u.en_attente ? 'badge neutre' : 'badge') : 'badge inactif' }, situation(u)), tri: 'actif', valeurTri: situation },
       { titre: '', rendu: (u) => el('div', { class: 'actions' },
-        u.actif ? el('button', { type: 'button', class: 'secondaire', onclick: () => inviter(u) }, 'Envoyer un lien', pour('choisir un mot de passe, ' + u.email)) : '',
-        u.id === etat.compte.id ? '' : el('button', { type: 'button', class: 'secondaire', onclick: () => basculer(u) }, u.actif ? 'Désactiver' : 'Réactiver', pour(u.email))) },
+        u.actif ? el('button', { type: 'button', class: 'secondaire', 'data-info': 'Envoie un e-mail pour choisir un nouveau mot de passe. Le lien est valable 3 jours.', onclick: () => inviter(u) }, 'Envoyer un lien', pour('choisir un mot de passe, ' + u.email)) : '',
+        u.id === etat.compte.id ? '' : el('button', { type: 'button', class: 'secondaire', 'data-info': u.actif ? 'Déconnecte la personne et bloque sa connexion. Rien n’est effacé.' : 'La personne pourra se connecter à nouveau.', onclick: () => basculer(u) }, u.actif ? 'Désactiver' : 'Réactiver', pour(u.email))) },
     ], 'Aucun utilisateur dans cet établissement.', 'Utilisateurs'),
     el('section', { class: 'panneau', 'aria-labelledby': 'titre-nouveau' },
       el('h2', { id: 'titre-nouveau' }, 'Nouvel utilisateur'),

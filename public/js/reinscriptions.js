@@ -6,9 +6,9 @@ import { pour } from './formulaires.js';
 import { libelleValeur } from './fiches/valeurs.js';
 
 const ETATS = {
-  a_reinscrire: { titre: 'À réinscrire', classe: 'badge neutre' },
-  incomplete: { titre: 'Inscription à compléter', classe: 'badge inactif' },
-  faite: { titre: 'Déjà inscrit', classe: 'badge' },
+  a_reinscrire: { titre: 'À réinscrire', classe: 'badge neutre', info: 'Inscription complétée : l’élève peut être réinscrit.' },
+  incomplete: { titre: 'Inscription à compléter', classe: 'badge inactif', info: 'Mettez « Dossier complet » à Oui sur son inscription de cette année.' },
+  faite: { titre: 'Déjà inscrit', classe: 'badge', info: 'Une inscription existe déjà pour l’année suivante.' },
 };
 const s = (n) => (n > 1 ? 's' : '');
 
@@ -41,7 +41,7 @@ export async function afficherReinscriptions(zone, droits, apres) {
     { cle: 'eleve', titre: 'Élève', tri: 'eleve' },
     { titre: 'Cursus', tri: 'cursus', valeurTri: (l) => l.cursus, rendu: (l) => l.cursus ?? '—' },
     { titre: 'Site', tri: 'site', valeurTri: (l) => l.site, rendu: (l) => l.site ?? '—' },
-    { titre: `Situation pour ${d.vers.libelle}`, tri: 'etat', rendu: (l) => el('span', { class: ETATS[l.etat].classe },
+    { titre: `Situation pour ${d.vers.libelle}`, tri: 'etat', info: 'À réinscrire : l’inscription de cette année est complétée. À compléter : son dossier ne l’est pas encore.', rendu: (l) => el('span', { class: ETATS[l.etat].classe, 'data-info': ETATS[l.etat].info },
       l.etat === 'faite' ? libelleValeur('statut', l.suivante_statut) : ETATS[l.etat].titre) },
     { titre: '', rendu: (l) => {
       const lien = (id, texte) => el('a', { class: 'bouton secondaire', href: `#cours/pedagogie.inscription/${id}` }, texte, pour(l.eleve));

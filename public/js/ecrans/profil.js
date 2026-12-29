@@ -78,7 +78,7 @@ export async function afficherProfil(zone, _chemin, rafraichir) {
         { titre: 'Connecté depuis', rendu: (a) => lisible(a.connexion) },
         { titre: 'Dernière activité', rendu: (a) => lisible(a.activite) },
       ], 'Aucun appareil.', 'Appareils connectés'),
-      autres ? el('button', { type: 'button', class: 'secondaire', onclick: async () => {
+      autres ? el('button', { type: 'button', class: 'secondaire', 'data-info': 'Ferme votre session partout, sauf ici.', onclick: async () => {
         try {
           await api('DELETE', '/profil/appareils');
           await rafraichir();

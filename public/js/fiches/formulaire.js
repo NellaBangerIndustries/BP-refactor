@@ -3,6 +3,7 @@
 import { api, el, message } from '../commun.js';
 import { ajouterCommune, brancherRechercheCommune, lierCodePostalVille, remplirOfficiel } from '../communes.js';
 import { confirmer } from '../dialogues.js';
+import { infoColonne } from '../infos.js';
 import { champChoixMultiple } from './choix-multiple.js';
 import { champHoraires } from './horaires.js';
 import { ECRANS, NON_SAISIES, REFERENCES_NON_SAISIES } from './ecrans.js';
@@ -179,8 +180,11 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
     if (requis(c)) cible.setAttribute('aria-required', 'true');
     const aide = permis ? ecran.aides?.[c.nom] : undefined;
     if (aide) cible.setAttribute('aria-describedby', [cible.getAttribute('aria-describedby'), `${cible.id}-aide`].filter(Boolean).join(' '));
+    // Aide écrite : elle est déjà visible. Sinon, une infobulle si le champ en a une.
+    const info = aide ? undefined : (ecran.aides?.[c.nom] ?? infoColonne(entite, c.nom));
+    if (info) cible.dataset.info = info;
     return el('div', { class: 'champ' },
-      el('label', { for: cible.id }, el('span', {}, nom(c), requis(c) ? el('span', { class: 'requis', 'aria-hidden': 'true' }, ' *') : '')),
+      el('label', { for: cible.id }, el('span', { 'data-info': info }, nom(c), requis(c) ? el('span', { class: 'requis', 'aria-hidden': 'true' }, ' *') : '')),
       saisie,
       aide ? el('small', { class: 'aide', id: `${cible.id}-aide` }, aide) : '');
   };

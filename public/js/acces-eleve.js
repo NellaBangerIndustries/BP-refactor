@@ -25,7 +25,7 @@ export async function panneauAccesEleve(personneId, apres) {
   if (compte) {
     return panneau(
       el('p', {}, 'Compte : ', el('strong', {}, compte.email), ' ',
-        el('span', { class: compte.actif ? 'badge' : 'badge inactif' }, !compte.actif ? 'Désactivé' : compte.en_attente ? 'Invitation envoyée' : 'Actif')),
+        el('span', { class: compte.actif ? 'badge' : 'badge inactif', 'data-info': !compte.actif ? 'L’élève ne peut plus se connecter.' : compte.en_attente ? 'L’élève n’a pas encore choisi son mot de passe.' : 'L’élève peut se connecter à son espace.' }, !compte.actif ? 'Désactivé' : compte.en_attente ? 'Invitation envoyée' : 'Actif')),
       el('p', { class: 'aide' },
         compte.derniere_connexion ? `Dernière connexion : ${dateHeure.format(new Date(compte.derniere_connexion))}. ` : 'Jamais connecté. ',
         compte.personnel

@@ -12,6 +12,7 @@ import { afficherProfil } from './ecrans/profil.js';
 import { afficherUtilisateurs } from './ecrans/utilisateurs.js';
 import { afficherFiches } from './fiches/listes.js';
 import { icone } from './icones.js';
+import { activerInfobulles } from './infobulles.js';
 import { reglage } from './reglages.js';
 
 const contenu = document.getElementById('contenu');
@@ -21,7 +22,7 @@ const fiches = (section) => (zone, chemin, rafraichir) => afficherFiches(zone, s
 
 /** Sections du menu : visibles selon les droits (l'API vérifie de toute façon). `groupe` : nouvelle interface. */
 const SECTIONS = [
-  { id: 'accueil', groupe: '', titre: 'Accueil', visible: () => true, afficher: afficherAccueil },
+  { id: 'accueil', groupe: '', titre: 'Accueil', description: 'Les chiffres du jour et vos raccourcis.', visible: () => true, afficher: afficherAccueil },
   { id: 'espace', groupe: '', titre: 'Mon espace', description: 'Mes cours, mes prochaines séances, mes absences et mes prêts.', visible: aUnEspace, afficher: afficherEspace, etablissement: true },
   { id: 'etablissements', groupe: 'Administration', titre: 'Établissements', description: 'Créer un établissement et choisir celui où travailler.', visible: estSuperAdmin, afficher: afficherEtablissements },
   { id: 'etablissement', groupe: 'Administration', titre: 'Mon établissement', description: 'Sites, années scolaires, communes, listes.', visible: estPersonnel, afficher: fiches('etablissement'), etablissement: true },
@@ -34,8 +35,8 @@ const SECTIONS = [
   { id: 'utilisateurs', groupe: 'Administration', titre: 'Utilisateurs et rôles', description: 'Comptes de l’établissement et leurs droits.', visible: () => peut('administration'), afficher: afficherUtilisateurs, etablissement: true },
   { id: 'gestion', groupe: 'Administration', titre: 'Gestion globale', description: 'Toutes les tables, ligne par ligne.', visible: estSuperAdmin, afficher: afficherGestion, etablissement: true },
   { id: 'audit', groupe: 'Administration', titre: 'Journal d’audit', description: 'Qui a modifié quoi, et quand.', visible: () => peut('administration'), afficher: afficherAudit, etablissement: true },
-  { id: 'profil', groupe: 'Mon compte', titre: 'Mon profil', visible: () => true, afficher: afficherProfil },
-  { id: 'parametres', groupe: 'Mon compte', titre: 'Paramètres', visible: () => true, afficher: afficherParametres },
+  { id: 'profil', groupe: 'Mon compte', titre: 'Mon profil', description: 'Vos coordonnées, votre mot de passe et vos appareils connectés.', visible: () => true, afficher: afficherProfil },
+  { id: 'parametres', groupe: 'Mon compte', titre: 'Paramètres', description: 'L’apparence de l’application, sur cet appareil.', visible: () => true, afficher: afficherParametres },
 ];
 const GROUPES = ['', 'Scolarité', 'Ressources', 'Administration', 'Mon compte'];
 
@@ -78,6 +79,7 @@ async function demarrer() {
     basculerMenu(false);
     afficher();
   });
+  activerInfobulles();
   await afficher();
 }
 
@@ -96,13 +98,15 @@ function afficherEntete(actuelle) {
   document.getElementById('compte').replaceChildren(el('span', { class: 'visuellement-cache' }, 'Mon profil : '), nom);
 
   const etablissement = document.getElementById('etablissement');
+  if (compte.organisation) etablissement.dataset.info = 'L’établissement où vous travaillez : tout ce qui est affiché le concerne.';
+  else delete etablissement.dataset.info;
   etablissement.classList.toggle('aucun', !compte.organisation);
   etablissement.replaceChildren(
     icone('etablissements'),
     el('span', {}, el('span', { class: 'visuellement-cache' }, 'Établissement : '), compte.organisation?.nom ?? 'Aucun établissement choisi'),
   );
 
-  const lien = (s) => el('li', {}, el('a', { href: `#${s.id}`, 'aria-current': s.id === actuelle ? 'page' : undefined }, icone(s.id), s.titre));
+  const lien = (s) => el('li', {}, el('a', { href: `#${s.id}`, 'data-info': s.description, 'aria-current': s.id === actuelle ? 'page' : undefined }, icone(s.id), s.titre));
   const visibles = sectionsVisibles();
   if (reglage('interface') === 'classique') return menu.replaceChildren(el('ul', {}, visibles.map(lien)));
   menu.replaceChildren(...GROUPES.flatMap((groupe, i) => {

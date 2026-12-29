@@ -27,10 +27,16 @@ export class TableauDeBordController {
                  (select count(*)::int from ressources.emprunt_media where date_retour is null and date_retour_prevue < current_date) end as emprunts`);
       const seances = await tx.execute(sql`
         select s.id, to_char(s.debut, 'HH24:MI') as debut, to_char(s.fin, 'HH24:MI') as fin, s.statut,
-               coalesce(s.libelle, c.libelle, cl.libelle, s.type) as titre, sa.nom as salle
+               coalesce(s.libelle, c.libelle, cl.libelle, s.type) as titre, sa.nom as salle,
+               nullif(trim(concat_ws(' ', p.prenom, p.nom)), '') as enseignant,
+               case when c.id is not null then
+                 (select count(*)::int from pedagogie.inscription_cours ic
+                   where ic.cours_id = c.id and (ic.date_sortie is null or ic.date_sortie > current_date)) end as inscrits
           from pedagogie.seance s
           left join pedagogie.cours c on c.id = s.cours_id
           left join pedagogie.classe cl on cl.id = c.classe_id
+          left join personnes.enseignant en on en.id = coalesce(s.enseignant_id, c.enseignant_id)
+          left join personnes.personne p on p.id = en.personne_id
           left join ressources.salle sa on sa.id = coalesce(s.salle_id, c.salle_id)
          where s.debut >= current_date and s.debut < current_date + 1
          order by s.debut, titre limit 12`);
