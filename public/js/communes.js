@@ -138,6 +138,13 @@ export function lierCodePostalVille(form, { nomVille = 'ville', surChoix = () =>
   let minuterie;
   const listes = [];
   const fermer = () => listes.forEach((l) => l.vider());
+  // « Annuler » : une réponse encore en route ne doit pas remplir les champs rétablis.
+  form.addEventListener('reset', () => {
+    clearTimeout(minuterie);
+    derniere++;
+    fermer();
+    for (const c of [code, ville]) c.dataset.officiel = c.defaultValue;
+  });
   const retenir = (c, champ) => {
     clearTimeout(minuterie);
     derniere++;

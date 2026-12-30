@@ -81,7 +81,14 @@ export async function panneauCoursEleve(eleveId, droits, apres) {
         el('option', { value: '' }, 'Tous les départements'),
         departements.map(([id, libelle]) => el('option', { value: id, selected: id === parDefaut }, libelle)))),
       el('label', {}, 'Cours à ajouter', cours),
-      zoneMessage, bouton);
+      zoneMessage,
+      el('div', { class: 'actions pleine' }, bouton,
+        el('button', { type: 'button', class: 'secondaire', onclick: () => {
+          if (bouton.disabled) return; // ajout en cours
+          const neuf = formulaireAjout(d);
+          form.replaceWith(neuf);
+          neuf.querySelector('select').focus();
+        } }, 'Annuler')));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!cours.value) {

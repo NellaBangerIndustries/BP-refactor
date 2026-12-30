@@ -11,6 +11,21 @@ export async function afficherEtablissements(zone, _chemin, rafraichir) {
     etat.compte = { ...etat.compte, organisation };
     await rafraichir();
   };
+  const statut = choixStatut();
+  const creation = formulaire(
+    [
+      champ('Nom', { name: 'nom', required: true, maxlength: 200 }),
+      statut,
+      liste('Profil', 'profil', [['artistique', 'Enseignement artistique'], ['hors_contrat', 'École hors contrat']]),
+    ],
+    'Créer',
+    async (v) => {
+      if (!v.statut) throw new Error('Indiquez si l’établissement est public ou privé.');
+      await api('POST', '/organisations', { nom: v.nom ?? '', statut: v.statut, typeStructure: v.typeStructure, profil: v.profil });
+      await rafraichir();
+    },
+  );
+  creation.addEventListener('reset', () => statut.montrer(null));
   zone.append(
     tableau(organisations, [
       { cle: 'nom', titre: 'Nom', tri: 'nom' },
@@ -28,19 +43,7 @@ export async function afficherEtablissements(zone, _chemin, rafraichir) {
     etat.compte.organisation ? el('button', { type: 'button', class: 'secondaire', 'data-info': 'Vous restez connecté, sans établissement ouvert.', onclick: () => choisir(null) }, 'Ne plus travailler dans un établissement') : '',
     el('h2', {}, 'Nouvel établissement'),
     el('p', { class: 'aide' }, 'Il est créé avec trois rôles : administration (tout), secrétariat, consultation.'),
-    formulaire(
-      [
-        champ('Nom', { name: 'nom', required: true, maxlength: 200 }),
-        choixStatut(),
-        liste('Profil', 'profil', [['artistique', 'Enseignement artistique'], ['hors_contrat', 'École hors contrat']]),
-      ],
-      'Créer',
-      async (v) => {
-        if (!v.statut) throw new Error('Indiquez si l’établissement est public ou privé.');
-        await api('POST', '/organisations', { nom: v.nom ?? '', statut: v.statut, typeStructure: v.typeStructure, profil: v.profil });
-        await rafraichir();
-      },
-    ),
+    creation,
   );
 }
 
@@ -74,8 +77,10 @@ function choixStatut() {
   montrer(null);
   const radio = (valeur, texte) =>
     el('label', { class: 'choix' }, el('input', { type: 'radio', name: 'statut', value: valeur, required: true, onchange: () => montrer(valeur) }), texte);
-  return el('div', { class: 'groupe-statut' },
+  const bloc = el('div', { class: 'groupe-statut' },
     el('fieldset', {}, el('legend', {}, 'Statut'), radio('public', 'Public'), radio('prive', 'Privé')),
     rattachement, forme);
+  bloc.montrer = montrer;
+  return bloc;
 }
 

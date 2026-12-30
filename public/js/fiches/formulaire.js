@@ -152,7 +152,8 @@ let numeroAide = 0;
  * Formulaire de création (ligne = null) ou de modification d'une fiche.
  * `fixes` : valeurs imposées et non affichées (la fiche parente d'une sous-liste).
  * `cacher` : champs sans objet dans ce contexte (ex. la salle, dans les prêts d'un matériel).
- * En modification, seuls les champs changés sont envoyés ; un champ vidé devient vide (NULL).
+ * En modification, seuls les champs changés sont envoyés ; un champ vidé devient vide (NULL), et
+ * « Annuler » rétablit la fiche enregistrée. À la création, l'appelant ajoute le sien (ajouterAnnuler).
  */
 export function formulaireFiche(entite, description, droits, ligne, fixes, apres, cacher = []) {
   const ecran = ECRANS[entite] ?? {};
@@ -163,7 +164,7 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
     // Rempli par la base quand il est laissé vide : facultatif à la création.
     .map((c) => (nouvelle && ecran.automatiques?.includes(c.nom) ? { ...c, defaut: 'automatique' } : c))
     .map((c) => (permis ? c : { ...c, modifiable: false }));
-  const zoneMessage = el('div', { class: 'pleine' });
+  const zoneMessage = el('div', { class: 'pleine message-fiche' });
   const aDesObligatoires = permis && colonnes.some((c) => c.modifiable && requis(c));
   const nom = (c) => libelleColonne(c.nom ?? c, entite);
 
@@ -199,6 +200,17 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
       ? el('div', { class: 'actions pleine' }, el('button', { type: 'submit' }, nouvelle ? 'Créer' : 'Enregistrer les modifications'))
       : el('p', { class: 'aide pleine' }, 'Lecture seule : votre rôle ne permet pas de modifier ces fiches.'),
   );
+
+  if (permis && !nouvelle) {
+    ajouterAnnuler(form, () => {
+      if (form.querySelector('button[type=submit]').disabled) return; // enregistrement en cours
+      // Refait à neuf : horaires, cases à cocher et communes ont un état qu'un simple « reset » ne rétablit pas.
+      const neuf = formulaireFiche(entite, description, droits, ligne, fixes, apres, cacher);
+      form.replaceWith(neuf);
+      message(neuf.querySelector('.message-fiche'), 'Modifications annulées.', 'info');
+      neuf.querySelector('.annuler').focus();
+    });
+  }
 
   // Code postal et ville se remplissent l'un l'autre ; la commune de la fiche (tarif) suit.
   lierCodePostalVille(form, entite === 'finance.commune'
@@ -280,7 +292,7 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
 
 /** Bouton « Annuler » rangé à côté du bouton d'envoi. */
 export function ajouterAnnuler(form, action) {
-  const bouton = el('button', { type: 'button', class: 'secondaire', onclick: action }, 'Annuler');
+  const bouton = el('button', { type: 'button', class: 'secondaire annuler', onclick: action }, 'Annuler');
   (form.querySelector('.actions') ?? form).append(bouton);
 }
 

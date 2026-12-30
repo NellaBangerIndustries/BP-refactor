@@ -103,7 +103,13 @@ function afficherPropositions(annee, p, alsaceMoselle, apres) {
           : '')),
     zoneMessage,
     el('div', { class: 'actions' }, el('button', { type: 'submit' },
-      nouveauxFeries ? `Appliquer le calendrier (dont ${nouveauxFeries} jour${nouveauxFeries > 1 ? 's' : ''} férié${nouveauxFeries > 1 ? 's' : ''})` : 'Appliquer le calendrier')));
+      nouveauxFeries ? `Appliquer le calendrier (dont ${nouveauxFeries} jour${nouveauxFeries > 1 ? 's' : ''} férié${nouveauxFeries > 1 ? 's' : ''})` : 'Appliquer le calendrier'),
+      el('button', { type: 'button', class: 'secondaire', onclick: () => {
+        if (form.querySelector('button[type=submit]').disabled) return; // ajout en cours
+        const panneau = form.closest('.panneau');
+        form.remove();
+        panneau.querySelector('select[name=academie]').focus();
+      } }, 'Annuler')));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
