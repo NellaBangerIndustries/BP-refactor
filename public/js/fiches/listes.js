@@ -6,6 +6,7 @@ import { icone } from '../icones.js';
 import { infoColonne, INFOS_ONGLETS } from '../infos.js';
 import { panneauAccesEleve } from '../acces-eleve.js';
 import { panneauCoursEleve } from '../cours-eleve.js';
+import { aUnDossier, dossier } from '../dossiers/dossier.js';
 import { ajoutMaterielSalle } from '../materiel-salle.js';
 import { afficherReinscriptions, panneauReinscription } from '../reinscriptions.js';
 import { panneauCalendrier } from '../calendrier.js';
@@ -325,7 +326,9 @@ async function afficherFiche(zone, ctx, entite, id) {
               if (await supprimerFiche(entite, description, ligne)) location.hash = `#${ctx.section}/${entite}`;
             } }, 'Supprimer', pour(ligne))
           : '')),
-    el('section', { class: 'panneau', 'aria-label': `Informations : ${ligne.__libelle ?? ecran.fiche}` }, formulaireFiche(entite, description, droits, ligne, {}, enregistrer(ctx))),
+    // Le dossier ne bloque pas la fiche : si sa lecture échoue, on peut encore modifier.
+    aUnDossier(entite) ? await dossier(entite, id).catch((erreur) => el('p', { class: 'message erreur' }, erreur.message)) : '',
+    el('section', { class: 'panneau', 'aria-label': `Informations : ${ligne.__libelle ?? ecran.fiche}` }, aUnDossier(entite) ? el('h3', {}, `Modifier la fiche ${ecran.fiche}`) : '', formulaireFiche(entite, description, droits, ligne, {}, enregistrer(ctx))),
   );
 
   // Inscription de l'année en cours : la reconduire pour l'année suivante.

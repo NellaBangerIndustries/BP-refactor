@@ -15,6 +15,7 @@ import { DbModule } from './db/db.module.js';
 import { ErreursBaseFilter } from './erreurs-base.filter.js';
 import { CalendrierModule } from './calendrier/calendrier.module.js';
 import { CommunesModule } from './communes/communes.module.js';
+import { DossiersModule } from './dossiers/dossiers.module.js';
 import { ElevesModule } from './eleves/eleves.module.js';
 import { EspaceModule } from './espace/espace.module.js';
 import { FichesModule } from './fiches/fiches.module.js';
@@ -64,6 +65,7 @@ export const observeActif = Boolean(appKey && appSecret);
     FichesModule,
     CommunesModule,
     CalendrierModule,
+    DossiersModule,
     ElevesModule,
     EspaceModule,
     AuditModule,

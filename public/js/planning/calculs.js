@@ -59,3 +59,9 @@ export function decaler(date, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+/** Minutes de cours par semaine ; les cours sans horaire sont comptés à part. */
+export function dureeHebdo(cours) {
+  const poses = cours.filter((c) => c.debut && c.fin);
+  return { total: poses.reduce((n, c) => n + minutes(c.fin) - minutes(c.debut), 0), inconnus: cours.length - poses.length };
+}

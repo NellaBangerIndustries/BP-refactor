@@ -170,10 +170,8 @@ export const ECRANS = {
     },
     enfants: [
       { entite: 'pedagogie.inscription', par: 'eleve_id', titre: 'Inscriptions' },
-      { entite: 'personnes.etudiant', par: 'eleve_id', titre: 'Complément étudiant (supérieur)', unique: true },
     ],
   },
-  'personnes.etudiant': { titre: 'Étudiants', fiche: 'étudiant', liste: ['ine', 'numero_etudiant', 'regime', 'boursier'] },
   'personnes.enseignant': {
     titre: 'Enseignants', fiche: 'enseignant', liste: ['personne_id', 'type', 'statut', 'date_entree', 'date_sortie'],
     enfants: [

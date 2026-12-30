@@ -4,10 +4,9 @@ import { annoncer, api, el, message } from '../commun.js';
 import { etat } from '../etat.js';
 import { JOURS } from '../fiches/valeurs.js';
 import { icone } from '../icones.js';
-import { amplitude, conflits, decaler, disposer, heureLisible, minutes } from '../planning/calculs.js';
-import { couleurs } from '../statistiques/calculs.js';
+import { conflits, decaler } from '../planning/calculs.js';
+import { departementsDe, planche as dessinerPlanche } from '../planning/planche.js';
 
-const TYPES = { examen: 'Examen', location_salle: 'Location', evenement: 'Événement', reunion: 'Réunion', cours: 'Cours' };
 const TOUTES = 'toutes';
 const DEFAUT = { periode: 'type', vue: 'salle', annee: '', site: '', salle: '', jour: 1 };
 const collateur = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
@@ -134,22 +133,12 @@ export async function afficherPlanning(zone) {
       return planches.replaceChildren(el('p', { class: 'message info' }, el('span', {}, 'Aucune salle : ajoutez-en dans la section ', el('a', { href: '#salles' }, 'Salles'), '.')));
     }
     const enConflit = conflits(occupations);
-    // Une couleur par département, la même sur toutes les planches.
-    const departements = [...new Map(d.occupations.filter((o) => o.departement_id).map((o) => [o.departement_id, o.departement]))]
-      .sort((a, b) => collateur.compare(a[1], b[1])).map(([cle, libelle]) => ({ cle, libelle }));
-    const couleur = couleurs(departements.slice(0, 8), new Map());
+    const departements = departementsDe(d.occupations);
     const periode = date_ ? `Semaine du ${dateLongue.format(enDate(d.lundi))}` : `Semaine type ${d.annee?.libelle ?? ''}`;
     const nomJour = (j) => (date_ ? `${JOURS[j - 1]} ${jourMois.format(enDate(decaler(d.lundi, j - 1)))}` : JOURS[j - 1]);
     const fermeture = (j, siteId) => d.fermetures.find((f) => f.jour === j && (!f.site_id || f.site_id === siteId))?.libelle;
 
-    const planche = (titre, colonnes) => {
-      const siennes = colonnes.flatMap((c) => c.occupations);
-      const presents = departements.filter((x) => siennes.some((o) => o.departement_id === x.cle));
-      return el('section', { class: 'panneau planche', 'aria-label': `Planning : ${titre}` },
-        el('div', { class: 'planche-titre' }, el('h2', {}, titre), el('p', { class: 'aide' }, `${etat.compte.organisation.nom} · ${periode}`)),
-        grille(colonnes, amplitude(siennes), couleur, enConflit),
-        presents.length ? el('ul', { class: 'legende-series', 'aria-label': 'Couleurs : départements' }, presents.map((x) => el('li', {}, el('span', { class: `pastille serie-${couleur(x.cle)}`, 'aria-hidden': 'true' }), x.libelle))) : '');
-    };
+    const planche = (titre, colonnes) => dessinerPlanche({ titre, sousTitre: `${etat.compte.organisation.nom} · ${periode}`, colonnes, departements, enConflit });
 
     const notes = [];
     let pages;
@@ -179,42 +168,4 @@ export async function afficherPlanning(zone) {
   }
 
   await charger();
-}
-
-/** La grille : heures à gauche, une colonne par jour ou par salle, chaque occupation à sa hauteur exacte. */
-function grille(colonnes, { debut, fin }, couleur, enConflit) {
-  const total = (fin - debut) * 60;
-  const position = (noeud, proprietes) => {
-    // Par le CSSOM : la politique de sécurité des pages peut refuser un attribut style.
-    for (const [nom, valeur] of Object.entries(proprietes)) noeud.style.setProperty(nom, valeur);
-    return noeud;
-  };
-  const pourcent = (m) => `${(100 * (m - debut * 60)) / total}%`;
-  const heures = Array.from({ length: fin - debut + 1 }, (_, i) => debut + i);
-
-  const bloc = ({ o, voie, voies }) => {
-    const plage = `${heureLisible(o.debut)} – ${heureLisible(o.fin)}`;
-    const sujet = o.discipline ?? o.libelle ?? TYPES[o.type] ?? o.type;
-    const precision = o.type === 'cours' ? null : TYPES[o.type];
-    const dates = [o.du && `à partir du ${jourMois.format(enDate(o.du))}`, o.au && `jusqu’au ${jourMois.format(enDate(o.au))}`].filter(Boolean).join(', ');
-    const info = [o.libelle && o.libelle !== sujet ? o.libelle : null, dates, enConflit.has(o.id) && 'Chevauche un autre cours dans cette salle'].filter(Boolean).join(' · ');
-    const court = minutes(o.fin) - minutes(o.debut) < 60;
-    return position(el('li', { class: 'creneau' },
-      el('a', {
-        href: `#cours/${o.entite}/${o.id}`, 'data-info': `${plage}, ${sujet}${o.enseignant ? `, ${o.enseignant}` : ''}${info ? `. ${info}` : ''}. Cliquez pour modifier.`,
-        class: `creneau-carte serie-${o.departement_id ? couleur(o.departement_id) : 0}${court ? ' court' : ''}${enConflit.has(o.id) ? ' conflit' : ''}`,
-      },
-      el('span', { class: 'creneau-heure' }, plage), ' ',
-      el('strong', {}, precision && precision !== sujet ? `${precision} : ${sujet}` : sujet), ' ',
-      o.enseignant ? el('span', {}, o.enseignant) : '',
-      dates ? el('small', {}, ` (${dates})`) : '')),
-    { top: pourcent(minutes(o.debut)), height: `${(100 * (minutes(o.fin) - minutes(o.debut))) / total}%`, left: `${(100 * voie) / voies}%`, width: `${100 / voies}%` });
-  };
-
-  return position(el('div', { class: 'planning', role: 'region', 'aria-label': 'Emploi du temps', tabindex: '0' },
-    el('div', { class: 'planning-heures', 'aria-hidden': 'true' }, heures.map((h) => position(el('span', {}, `${h}h`), { top: pourcent(h * 60) }))),
-    colonnes.map((c) => el('section', { class: `planning-colonne${c.ferme ? ' ferme' : ''}`, 'aria-label': [c.titre, c.detail].filter(Boolean).join(', ') },
-      el('h3', {}, c.titre, c.detail ? el('small', {}, c.detail) : '', c.ferme ? el('small', { class: 'fermeture' }, `Fermé : ${c.ferme}`) : ''),
-      el('ul', { class: 'planning-piste' }, disposer(c.occupations).map(bloc))))),
-  { '--nb-heures': fin - debut, '--nb-colonnes': colonnes.length });
 }
