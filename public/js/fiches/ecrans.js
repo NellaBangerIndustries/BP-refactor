@@ -9,14 +9,15 @@ import { INFOS_SITUATION } from '../infos.js';
 export const SECTIONS_FICHES = {
   etablissement: [
     'socle.organisation', 'socle.site', 'socle.annee_scolaire',
-    'finance.commune', 'finance.zone_tarif', 'socle.liste_valeur', 'personnes.piece_requise',
+    'finance.commune', 'finance.zone_tarif', 'socle.liste_valeur',
   ],
   personnes: [
     'personnes.personne', 'personnes.foyer', 'personnes.eleve', 'personnes.enseignant',
     'personnes.personnel', 'personnes.organisation_externe',
   ],
+  inscriptions: ['pedagogie.inscription', 'reinscriptions', 'personnes.piece_requise'],
   classes: ['pedagogie.classe', 'pedagogie.departement', 'pedagogie.cycle'],
-  cours: ['pedagogie.cours', 'pedagogie.seance', 'pedagogie.inscription', 'reinscriptions', 'pedagogie.cursus'],
+  cours: ['pedagogie.cours', 'pedagogie.seance', 'pedagogie.cursus'],
   salles: ['ressources.salle'],
   materiel: ['ressources.materiel', 'ressources.pret', 'ressources.maintenance', 'ressources.prestation'],
   mediatheque: ['ressources.notice_media', 'ressources.exemplaire', 'ressources.emprunt_media', 'ressources.artiste'],

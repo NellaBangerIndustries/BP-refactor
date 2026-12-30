@@ -44,7 +44,7 @@ export async function afficherReinscriptions(zone, droits, apres) {
     { titre: `Situation pour ${d.vers.libelle}`, tri: 'etat', info: 'À réinscrire : l’inscription de cette année est complétée. À compléter : son dossier ne l’est pas encore.', rendu: (l) => el('span', { class: ETATS[l.etat].classe, 'data-info': ETATS[l.etat].info },
       l.etat === 'faite' ? libelleValeur('statut', l.suivante_statut) : ETATS[l.etat].titre) },
     { titre: '', rendu: (l) => {
-      const lien = (id, texte) => el('a', { class: 'bouton secondaire', href: `#cours/pedagogie.inscription/${id}` }, texte, pour(l.eleve));
+      const lien = (id, texte) => el('a', { class: 'bouton secondaire', href: `#inscriptions/pedagogie.inscription/${id}` }, texte, pour(l.eleve));
       if (l.etat === 'faite') return el('div', { class: 'actions' }, lien(l.suivante_id, 'Ouvrir'));
       if (l.etat === 'incomplete') return el('div', { class: 'actions' }, lien(l.id, droits.modifier ? 'Compléter' : 'Ouvrir'));
       if (!droits.modifier) return '';
@@ -77,7 +77,7 @@ export async function panneauReinscription(inscriptionId, droits, apres) {
   const contenu = [];
   if (l.etat === 'faite') {
     contenu.push(el('p', {}, `Inscription ${d.vers.libelle} : ${libelleValeur('statut', l.suivante_statut)}. `,
-      el('a', { href: `#cours/pedagogie.inscription/${l.suivante_id}` }, `Ouvrir l’inscription ${d.vers.libelle}`)));
+      el('a', { href: `#inscriptions/pedagogie.inscription/${l.suivante_id}` }, `Ouvrir l’inscription ${d.vers.libelle}`)));
   } else if (l.etat === 'incomplete') {
     contenu.push(el('p', { class: 'aide' }, 'Pour réinscrire cet élève, complétez d’abord cette inscription : mettez « Dossier complet » à Oui, puis enregistrez.'));
   } else {
