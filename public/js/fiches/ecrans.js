@@ -64,6 +64,7 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
  *  - avertir : reçoit les valeurs à enregistrer, renvoie un avertissement à confirmer (ou null).
+ *  - codeDepuis : champ dont le code d'une nouvelle fiche est déduit pendant la saisie (codes.js) ; il est placé avant le code ;
  *  - choixInitial : valeur déjà choisie dans une nouvelle fiche, à la place de celle de la base.
  */
 export const ECRANS = {
@@ -231,7 +232,9 @@ export const ECRANS = {
   reinscriptions: { titre: 'Réinscriptions', selon: 'pedagogie.inscription' },
   'pedagogie.classe': {
     titre: 'Classes', fiche: 'classe', liste: ['code', 'libelle', 'departement_id', 'type_cours'],
-    cacher: ['actif'],
+    // Élément constitutif (enseignement supérieur) et code statistique restent en base, sans être saisis ici.
+    cacher: ['actif', 'element_constitutif_id', 'code_statistique'],
+    codeDepuis: 'libelle',
     aides: { libelle: 'La discipline enseignée : Violon, Formation musicale, Danse classique…' },
     enfants: [
       { entite: 'pedagogie.cours', par: 'classe_id', titre: 'Cours de cette classe (créneaux par année)' },
@@ -241,12 +244,14 @@ export const ECRANS = {
   },
   'pedagogie.departement': {
     titre: 'Départements', fiche: 'département', liste: ['code', 'libelle', 'discipline', 'responsable_id'],
+    codeDepuis: 'libelle',
     aides: { discipline: 'Musique, danse, théâtre… Sert à répartir les élèves dans Administration › Statistiques.' },
     enfants: [{ entite: 'pedagogie.classe', par: 'departement_id', titre: 'Classes du département' }],
   },
-  'pedagogie.cycle': { titre: 'Cycles', fiche: 'cycle', liste: ['code', 'libelle', 'ordre', 'mode_passage', 'duree_cours_minutes'], cacher: ['actif'] },
+  'pedagogie.cycle': { titre: 'Cycles', fiche: 'cycle', liste: ['code', 'libelle', 'ordre', 'mode_passage', 'duree_cours_minutes'], cacher: ['actif'], codeDepuis: 'libelle' },
   'pedagogie.cursus': {
     titre: 'Cursus', fiche: 'cursus', liste: ['code', 'libelle', 'diplomant', 'actif'],
+    codeDepuis: 'libelle',
     enfants: [{ entite: 'pedagogie.niveau', par: 'cursus_id', titre: 'Niveaux (semestres)' }],
   },
   'pedagogie.niveau': {

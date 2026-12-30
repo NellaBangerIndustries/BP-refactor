@@ -7,6 +7,7 @@ import { peut } from '../etat.js';
 import { icone } from '../icones.js';
 import { infoColonne } from '../infos.js';
 import { champChoixMultiple } from './choix-multiple.js';
+import { suivreLibelle } from './codes.js';
 import { champHoraires } from './horaires.js';
 import { ECRANS, NON_SAISIES, REFERENCES_NON_SAISIES } from './ecrans.js';
 import { choixParDefaut, depuisChamp, estHeure, estHorodatage, JOURS, libelleColonne, libelleValeur, versChamp } from './valeurs.js';
@@ -176,6 +177,19 @@ function champCommune(c, valeur, libelleActuel) {
 export const saisissable = (c, ecran) =>
   !c.masquee && !NON_SAISIES.has(c.nom) && !REFERENCES_NON_SAISIES.has(c.reference) && !(ecran.cacher ?? []).includes(c.nom);
 
+/** Copie des colonnes où `nom` est placé juste avant `repere` (sans effet si l'un des deux manque). */
+function placerAvant(colonnes, nom, repere) {
+  const deplacee = colonnes.find((c) => c.nom === nom);
+  if (!deplacee || !colonnes.some((c) => c.nom === repere)) return colonnes;
+  return colonnes.filter((c) => c !== deplacee).flatMap((c) => (c.nom === repere ? [deplacee, c] : [c]));
+}
+
+/** Ordre de saisie : la ville propose ses codes postaux, le libellé propose le code. */
+function ordonner(colonnes, ecran) {
+  const parVille = placerAvant(colonnes, 'ville', 'code_postal');
+  return ecran.codeDepuis ? placerAvant(parVille, ecran.codeDepuis, 'code') : parVille;
+}
+
 let numeroAide = 0;
 
 /**
@@ -189,7 +203,7 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
   const ecran = ECRANS[entite] ?? {};
   const nouvelle = !ligne;
   const permis = nouvelle ? droits.inserer : droits.modifier;
-  const colonnes = description.colonnes
+  const colonnes = ordonner(description.colonnes, ecran)
     .filter((c) => saisissable(c, ecran) && !(c.nom in fixes) && !cacher.includes(c.nom))
     // Rempli par la base quand il est laissé vide : facultatif à la création.
     .map((c) => (nouvelle && ecran.automatiques?.includes(c.nom) ? { ...c, defaut: 'automatique' } : c))
@@ -209,7 +223,8 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
     const cible = saisie.matches('input, select, textarea') ? saisie : (saisie.querySelector('select') ?? saisie.querySelector('textarea, input:not([type=hidden])'));
     cible.id ||= `champ-${++numeroAide}`;
     if (requis(c)) cible.setAttribute('aria-required', 'true');
-    const aide = permis ? ecran.aides?.[c.nom] : undefined;
+    const codeSuivi = nouvelle && ecran.codeDepuis && c.nom === 'code';
+    const aide = !permis ? undefined : codeSuivi ? 'Proposé d’après le libellé. Vous pouvez le modifier.' : ecran.aides?.[c.nom];
     if (aide) cible.setAttribute('aria-describedby', [cible.getAttribute('aria-describedby'), `${cible.id}-aide`].filter(Boolean).join(' '));
     // Aide écrite : elle est déjà visible. Sinon, une infobulle si le champ en a une.
     const info = aide ? undefined : (ecran.aides?.[c.nom] ?? infoColonne(entite, c.nom));
@@ -246,6 +261,10 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
   lierCodePostalVille(form, entite === 'finance.commune'
     ? { nomVille: 'nom', surChoix: (c) => remplirOfficiel(form.elements.namedItem('code_insee'), c?.codeInsee ?? '') }
     : { surChoix: (c) => form.querySelectorAll('.champ-commune').forEach((bloc) => bloc.retenir?.(c)) });
+
+  if (permis && nouvelle && ecran.codeDepuis) {
+    suivreLibelle(form.elements.namedItem(ecran.codeDepuis), form.elements.namedItem('code'), codesExistants(entite));
+  }
 
   // Le champ visible d'une colonne (pour la commune : la zone de recherche, pas l'id caché).
   const champVisible = (n) => form.querySelector(`[data-champ="${n}"]`) ?? form.elements.namedItem(n);
@@ -318,6 +337,16 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
     }
   });
   return form;
+}
+
+/** Codes déjà pris, pour ne pas en proposer un. Sans réponse, la base refuse de toute façon un doublon. */
+async function codesExistants(entite) {
+  try {
+    const { lignes } = await api('GET', `/fiches/${entite}?limite=200`);
+    return lignes.map((l) => l.code);
+  } catch {
+    return [];
+  }
 }
 
 /** Bouton « Annuler » rangé à côté du bouton d'envoi. */

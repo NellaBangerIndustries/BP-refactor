@@ -14,8 +14,8 @@ const COORDONNEES = [
   ['Téléphone fixe', { name: 'telephone_fixe', type: 'tel' }],
   ['Adresse', { name: 'adresse_ligne1', autocomplete: 'address-line1' }],
   ['Complément d’adresse', { name: 'adresse_ligne2', autocomplete: 'address-line2' }],
-  ['Code postal', { name: 'code_postal', autocomplete: 'postal-code', inputmode: 'numeric' }],
   ['Ville', { name: 'ville', autocomplete: 'address-level2' }],
+  ['Code postal', { name: 'code_postal', autocomplete: 'postal-code', inputmode: 'numeric' }],
 ];
 
 export async function afficherProfil(zone, _chemin, rafraichir) {

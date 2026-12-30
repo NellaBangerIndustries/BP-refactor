@@ -233,7 +233,7 @@ function formulaireInscription(d, depart, { apres, recommencer }) {
   const autreAdresse = el('input', { type: 'checkbox', name: 'autre_adresse', onchange: () => dessiner() });
   const adresse2 = [
     champ('Adresse', { name: 'r2_ligne1', autocomplete: 'off', maxlength: 200 }), champ('Complément', { name: 'r2_ligne2', autocomplete: 'off', maxlength: 200 }),
-    champ('Code postal', { name: 'r2_code_postal', autocomplete: 'off', maxlength: 12 }), champ('Ville', { name: 'r2_ville', autocomplete: 'off', maxlength: 200 }),
+    champ('Ville', { name: 'r2_ville', autocomplete: 'off', maxlength: 200 }), champ('Code postal', { name: 'r2_code_postal', autocomplete: 'off', maxlength: 12 }),
   ];
   let deux = false;
   const deuxieme = (oui) => { deux = oui; dessiner(); (oui ? responsables[1].saisie.civilite : ajouterDeuxieme).focus(); };
@@ -246,7 +246,7 @@ function formulaireInscription(d, depart, { apres, recommencer }) {
     ['Le premier responsable', 'Le deuxième responsable'].map((t, i) => el('label', { class: 'choix' }, el('input', { type: 'radio', name: 'payeur', value: i, checked: i === 0 }), t)));
   const nouvelle = grille(
     champ(obligatoire('Adresse'), { name: 'ligne1', required: true, autocomplete: 'off', maxlength: 200 }), champ('Complément', { name: 'ligne2', autocomplete: 'off', maxlength: 200 }),
-    champ(obligatoire('Code postal'), { name: 'code_postal', required: true, autocomplete: 'off', maxlength: 12 }), champ(obligatoire('Ville'), { name: 'ville', required: true, autocomplete: 'off', maxlength: 200 }),
+    champ(obligatoire('Ville'), { name: 'ville', required: true, autocomplete: 'off', maxlength: 200 }), champ(obligatoire('Code postal'), { name: 'code_postal', required: true, autocomplete: 'off', maxlength: 12 }),
     aideMajeur, bloc1, ajouterDeuxieme, bloc2, payeur);
 
   // --- Inscription
