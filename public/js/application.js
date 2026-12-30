@@ -8,6 +8,7 @@ import { afficherAudit } from './ecrans/audit.js';
 import { afficherEtablissements } from './ecrans/etablissements.js';
 import { afficherGestion } from './ecrans/gestion.js';
 import { afficherParametres } from './ecrans/parametres.js';
+import { afficherPlanning } from './ecrans/planning.js';
 import { afficherProfil } from './ecrans/profil.js';
 import { afficherStatistiques } from './ecrans/statistiques.js';
 import { afficherUtilisateurs } from './ecrans/utilisateurs.js';
@@ -30,7 +31,8 @@ const SECTIONS = [
   { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Fiches, foyers, élèves, enseignants, partenaires.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
   { id: 'classes', groupe: 'Scolarité', titre: 'Classes', description: 'Classes (disciplines), départements et cycles.', visible: estPersonnel, afficher: fiches('classes'), etablissement: true },
   { id: 'cours', groupe: 'Scolarité', titre: 'Cours', description: 'Créneaux, séances, inscriptions et cursus.', visible: estPersonnel, afficher: fiches('cours'), etablissement: true },
-  { id: 'salles', groupe: 'Ressources', titre: 'Salles', description: 'Salles, équipements, planning et locations.', visible: estPersonnel, afficher: fiches('salles'), etablissement: true },
+  { id: 'planning', groupe: 'Scolarité', titre: 'Planning des salles', description: 'L’emploi du temps de chaque salle, à consulter ou à imprimer.', visible: estPersonnel, afficher: afficherPlanning, etablissement: true },
+  { id: 'salles', groupe: 'Ressources', titre: 'Salles', description: 'Salles, équipements, séances et locations.', visible: estPersonnel, afficher: fiches('salles'), etablissement: true },
   { id: 'materiel', groupe: 'Ressources', titre: 'Matériel', description: 'Inventaire, prêts, entretiens et réparations.', visible: estPersonnel, afficher: fiches('materiel'), etablissement: true },
   { id: 'mediatheque', groupe: 'Ressources', titre: 'Médiathèque', description: 'Catalogue, exemplaires, emprunts et artistes.', visible: estPersonnel, afficher: fiches('mediatheque'), etablissement: true },
   { id: 'statistiques', groupe: 'Administration', titre: 'Statistiques', description: 'Répartition des élèves : discipline, classe, commune, âge, tarif…', visible: () => peut('personnes.lire'), afficher: afficherStatistiques, etablissement: true },
