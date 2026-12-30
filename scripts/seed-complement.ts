@@ -186,7 +186,7 @@ export async function completer(client: pg.Client, { reparerSeulement = false } 
   const finAnnee = d(periodes.at(-1)!.d2);
   if (debutNouveaux && salles.length) {
     const departement = async (code: string, libelle: string) =>
-      departements.get(code) ?? departements.set(code, await ins('pedagogie.departement', { code, libelle })).get(code)!;
+      departements.get(code) ?? departements.set(code, await ins('pedagogie.departement', { code, libelle, discipline: 'musique' })).get(code)!;
     const classe = async (code: string, libelle: string, dep: string, type: string) =>
       ins('pedagogie.classe', { departement_id: dep, code, libelle, type_cours: type });
     const nomsPris = new Set(enseignants.map((e) => e.nom));

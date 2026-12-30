@@ -22,6 +22,11 @@ const TRACES = {
   plus: 'M12 5v14M5 12h14',
   recherche: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   retour: 'M15 6l-6 6 6 6',
+  statistiques: 'M4 4v16h16M8 16v-4M12.5 16V7M17 16v-6',
+  camembert: 'M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z',
+  barres: 'M4 4v16M4 7h12M4 12h16M4 17h8',
+  tableau: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
+  telecharger: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14',
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

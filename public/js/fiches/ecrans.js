@@ -216,7 +216,8 @@ export const ECRANS = {
   // Écran particulier (ONGLETS, dans listes.js), ouvert à qui voit les inscriptions.
   reinscriptions: { titre: 'Réinscriptions', selon: 'pedagogie.inscription' },
   'pedagogie.classe': {
-    titre: 'Classes', fiche: 'classe', liste: ['code', 'libelle', 'departement_id', 'type_cours', 'actif'],
+    titre: 'Classes', fiche: 'classe', liste: ['code', 'libelle', 'departement_id', 'type_cours'],
+    cacher: ['actif'],
     aides: { libelle: 'La discipline enseignée : Violon, Formation musicale, Danse classique…' },
     enfants: [
       { entite: 'pedagogie.cours', par: 'classe_id', titre: 'Cours de cette classe (créneaux par année)' },
@@ -225,10 +226,11 @@ export const ECRANS = {
     ],
   },
   'pedagogie.departement': {
-    titre: 'Départements', fiche: 'département', liste: ['code', 'libelle', 'responsable_id', 'actif'],
+    titre: 'Départements', fiche: 'département', liste: ['code', 'libelle', 'discipline', 'responsable_id'],
+    aides: { discipline: 'Musique, danse, théâtre… Sert à répartir les élèves dans Administration › Statistiques.' },
     enfants: [{ entite: 'pedagogie.classe', par: 'departement_id', titre: 'Classes du département' }],
   },
-  'pedagogie.cycle': { titre: 'Cycles', fiche: 'cycle', liste: ['code', 'libelle', 'ordre', 'mode_passage', 'duree_cours_minutes', 'actif'] },
+  'pedagogie.cycle': { titre: 'Cycles', fiche: 'cycle', liste: ['code', 'libelle', 'ordre', 'mode_passage', 'duree_cours_minutes'], cacher: ['actif'] },
   'pedagogie.cursus': {
     titre: 'Cursus', fiche: 'cursus', liste: ['code', 'libelle', 'diplomant', 'actif'],
     enfants: [{ entite: 'pedagogie.niveau', par: 'cursus_id', titre: 'Niveaux (semestres)' }],

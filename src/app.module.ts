@@ -24,6 +24,7 @@ import { PersonnesModule } from './personnes/personnes.module.js';
 import { ProfilModule } from './profil/profil.module.js';
 import { SanteController } from './sante.controller.js';
 import { TableauDeBordController } from './tableau-de-bord/tableau-de-bord.controller.js';
+import { StatistiquesModule } from './statistiques/statistiques.module.js';
 import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -66,6 +67,7 @@ export const observeActif = Boolean(appKey && appSecret);
     EspaceModule,
     AuditModule,
     ProfilModule,
+    StatistiquesModule,
   ],
   controllers: [SanteController, TableauDeBordController],
   providers: [

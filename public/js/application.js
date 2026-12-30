@@ -9,6 +9,7 @@ import { afficherEtablissements } from './ecrans/etablissements.js';
 import { afficherGestion } from './ecrans/gestion.js';
 import { afficherParametres } from './ecrans/parametres.js';
 import { afficherProfil } from './ecrans/profil.js';
+import { afficherStatistiques } from './ecrans/statistiques.js';
 import { afficherUtilisateurs } from './ecrans/utilisateurs.js';
 import { afficherFiches } from './fiches/listes.js';
 import { icone } from './icones.js';
@@ -32,6 +33,7 @@ const SECTIONS = [
   { id: 'salles', groupe: 'Ressources', titre: 'Salles', description: 'Salles, équipements, planning et locations.', visible: estPersonnel, afficher: fiches('salles'), etablissement: true },
   { id: 'materiel', groupe: 'Ressources', titre: 'Matériel', description: 'Inventaire, prêts, entretiens et réparations.', visible: estPersonnel, afficher: fiches('materiel'), etablissement: true },
   { id: 'mediatheque', groupe: 'Ressources', titre: 'Médiathèque', description: 'Catalogue, exemplaires, emprunts et artistes.', visible: estPersonnel, afficher: fiches('mediatheque'), etablissement: true },
+  { id: 'statistiques', groupe: 'Administration', titre: 'Statistiques', description: 'Répartition des élèves : discipline, classe, commune, âge, tarif…', visible: () => peut('personnes.lire'), afficher: afficherStatistiques, etablissement: true },
   { id: 'utilisateurs', groupe: 'Administration', titre: 'Utilisateurs et rôles', description: 'Comptes de l’établissement et leurs droits.', visible: () => peut('administration'), afficher: afficherUtilisateurs, etablissement: true },
   { id: 'gestion', groupe: 'Administration', titre: 'Gestion globale', description: 'Toutes les tables, ligne par ligne.', visible: estSuperAdmin, afficher: afficherGestion, etablissement: true },
   { id: 'audit', groupe: 'Administration', titre: 'Journal d’audit', description: 'Qui a modifié quoi, et quand.', visible: () => peut('administration'), afficher: afficherAudit, etablissement: true },

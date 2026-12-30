@@ -347,7 +347,7 @@ async function principal() {
   const departements: Record<string, string> = {};
   for (const dep of D.DEPARTEMENTS) {
     const premiere = D.DISCIPLINES.find((x) => x.departement === dep.code && professeurs.has(x.code));
-    departements[dep.code] = await ins('pedagogie.departement', { code: dep.code, libelle: dep.libelle, responsable_id: premiere ? professeurs.get(premiere.code)![0].enseignantId : null });
+    departements[dep.code] = await ins('pedagogie.departement', { code: dep.code, libelle: dep.libelle, discipline: dep.code === 'DANSE' ? 'danse' : 'musique', responsable_id: premiere ? professeurs.get(premiere.code)![0].enseignantId : null });
   }
   const cursus = {
     diplomant: await ins('pedagogie.cursus', { code: 'CURSUS', libelle: 'Cursus diplômant', diplomant: true }),

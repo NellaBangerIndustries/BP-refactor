@@ -63,6 +63,7 @@ const VALEURS_COLONNES = {
     disponible: 'Disponible', abime: 'Abîmé', perdu: 'Perdu', retire: 'Retiré',
   },
   type: { pret: 'Prêt', location: 'Location' },
+  discipline: { musique: 'Musique', danse: 'Danse', theatre: 'Théâtre', autre: 'Autre discipline' },
 };
 
 export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
