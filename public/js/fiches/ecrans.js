@@ -13,9 +13,9 @@ export const SECTIONS_FICHES = {
   ],
   personnes: [
     'personnes.foyer', 'personnes.eleve', 'personnes.enseignant',
-    'personnes.personnel', 'personnes.organisation_externe',
+    'personnes.personnel', 'personnes.organisation_externe', 'fiches-abandonnees',
   ],
-  inscriptions: ['pedagogie.inscription', 'reinscriptions', 'personnes.piece_requise'],
+  inscriptions: ['pedagogie.inscription', 'nouvelle-inscription', 'reinscriptions', 'personnes.piece_requise'],
   classes: ['pedagogie.classe', 'pedagogie.departement', 'pedagogie.cycle'],
   cours: ['pedagogie.cours', 'pedagogie.seance', 'pedagogie.cursus'],
   salles: ['ressources.salle'],
@@ -59,6 +59,8 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - automatiques : champs que la base remplit s'ils sont laissés vides à la création.
  *  - apercu : titre de la colonne d'aperçu, juste après le nom (texte donné par `apercu` dans catalogue.ts) ;
  *  - sansListe : fiche sans onglet ni liste ;
+ *  - permissions : droits nécessaires en plus, pour un onglet qui n'est pas une liste ;
+ *  - creation : onglet qui remplace le bouton « Nouvelle fiche », pour qui peut l'ouvrir ;
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
  *  - avertir : reçoit les valeurs à enregistrer, renvoie un avertissement à confirmer (ou null).
@@ -172,7 +174,7 @@ export const ECRANS = {
   'personnes.membre_foyer': { titre: 'Membres de foyer', fiche: 'membre', liste: ['personne_id', 'foyer_id', 'role', 'lien_parente', 'payeur', 'destinataire_courrier'] },
   'personnes.foyer_annee': { titre: 'Données annuelles', fiche: 'année du foyer', liste: ['annee_scolaire_id', 'quotient_familial', 'tranche_qf_id', 'zone_tarif_id', 'nb_echeances'] },
   'personnes.eleve': {
-    titre: 'Élèves', fiche: 'élève', apercu: 'Famille', liste: ['personne_id', 'numero_eleve', 'statut', 'site_id', 'departement_id', 'dominante_classe_id'],
+    titre: 'Élèves', fiche: 'élève', apercu: 'Famille', creation: 'nouvelle-inscription', liste: ['personne_id', 'numero_eleve', 'statut', 'site_id', 'departement_id', 'dominante_classe_id'],
     automatiques: ['numero_eleve'],
     discrets: ['numero_eleve'],
     aides: {
@@ -213,7 +215,7 @@ export const ECRANS = {
   },
   'pedagogie.seance': { titre: 'Séances', fiche: 'séance', liste: ['debut', 'fin', 'type', 'libelle', 'cours_id', 'salle_id', 'statut'], cacher: ['appel_le', 'appel_par'] },
   'pedagogie.inscription': {
-    titre: 'Inscriptions', fiche: 'inscription', liste: ['eleve_id', 'annee_scolaire_id', 'statut', 'dossier_complet', 'foyer_id', 'cursus_id', 'date_inscription'],
+    titre: 'Inscriptions', fiche: 'inscription', creation: 'nouvelle-inscription', liste: ['eleve_id', 'annee_scolaire_id', 'statut', 'dossier_complet', 'foyer_id', 'cursus_id', 'date_inscription'],
     aides: { dossier_complet: 'Oui : l’inscription est complétée, l’élève peut être réinscrit pour l’année suivante.' },
     enfants: [{ entite: 'pedagogie.inscription_cours', par: 'inscription_id', titre: 'Cours suivis' }],
   },
@@ -223,7 +225,9 @@ export const ECRANS = {
     avertir: async (v) => (v.cours_id && !v.date_sortie ? (await api('GET', `/cours/${v.cours_id}/places`)).avertissement : null),
     liste: ['inscription_id', 'cours_id', 'cycle_id', 'heure_passage', 'date_entree', 'date_sortie'],
   },
-  // Écran particulier (ONGLETS, dans listes.js), ouvert à qui voit les inscriptions.
+  // Écrans particuliers (ONGLETS, dans listes.js) : `selon` = entité dont ils suivent les droits de lecture.
+  'nouvelle-inscription': { titre: 'Nouvelle inscription', selon: 'pedagogie.inscription', permissions: ['inscriptions.gerer', 'personnes.modifier'] },
+  'fiches-abandonnees': { titre: 'Fiches abandonnées', selon: 'personnes.personne' },
   reinscriptions: { titre: 'Réinscriptions', selon: 'pedagogie.inscription' },
   'pedagogie.classe': {
     titre: 'Classes', fiche: 'classe', liste: ['code', 'libelle', 'departement_id', 'type_cours'],

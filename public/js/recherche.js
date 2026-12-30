@@ -1,4 +1,4 @@
-// Recherche de l'accueil : retrouver un écran avec ses propres mots (« prix », « CAF »…), ou une personne.
+// Recherche (accueil et barre du haut) : retrouver un écran avec ses propres mots (« prix », « CAF »…), ou une personne.
 
 import { annoncer, api, el } from './commun.js';
 import { peut } from './etat.js';
@@ -40,7 +40,9 @@ export const SYNONYMES = {
   'personnes/personnes.enseignant': 'professeur prof intervenant fiche',
   'personnes/personnes.personnel': 'secretariat direction regie agent employe salarie equipe',
   'personnes/personnes.organisation_externe': 'entreprise association fournisseur prestataire college',
-  'inscriptions/pedagogie.inscription': 'inscrire nouvel eleve dossier demission',
+  'inscriptions/pedagogie.inscription': 'inscrit dossier demission liste eleve',
+  'inscriptions/nouvelle-inscription': 'inscrire nouvel nouveau eleve enfant famille parent formulaire ajouter creer',
+  'personnes/fiches-abandonnees': 'orpheline incomplete oubliee perdue retrouver brouillon nettoyer supprimer sans famille fiche',
   'inscriptions/reinscriptions': 'reinscrire renouveler annee suivante prochaine',
   'inscriptions/personnes.piece_requise': 'document justificatif attestation certificat assurance dossier',
   'classes/pedagogie.classe': 'discipline instrument matiere piano violon danse solfege',
@@ -72,7 +74,7 @@ const proches = (cherche, mot) => mot.startsWith(cherche) || (mot.length >= 4 &&
 export function ecransAccessibles(sections, entites, aLeDroit) {
   return sections.filter((s) => s.id !== 'accueil').flatMap((s) => {
     if (SECTIONS_FICHES[s.id]) {
-      return SECTIONS_FICHES[s.id].filter((e) => entites.has(ECRANS[e].selon ?? e))
+      return SECTIONS_FICHES[s.id].filter((e) => entites.has(ECRANS[e].selon ?? e) && (ECRANS[e].permissions ?? []).every(aLeDroit))
         .map((e) => ({ adresse: `${s.id}/${e}`, titre: ECRANS[e].titre, ou: s.titre, icone: s.id, description: INFOS_ONGLETS[e] ?? '' }));
     }
     return [{ adresse: s.id, titre: s.titre, ou: s.groupe, icone: s.id, description: s.description },
@@ -100,7 +102,8 @@ const LIENS = { eleve: 'personnes/personnes.eleve', enseignant: 'personnes/perso
 const TYPES = { eleve: 'Élève', enseignant: 'Enseignant', personnel: 'Personnel', personne: 'Personne', foyer: 'Famille' };
 const ATTENTE = 250;
 
-export function panneauRecherche(sections, { fiches }) {
+/** Champ et résultats, à placer dans un formulaire. `fiches` : un établissement est ouvert. */
+function moteur(id, sections, fiches) {
   const personnes = fiches && peut('personnes.lire');
   /** Fiches lisibles par ce compte : demandées à la première frappe seulement. */
   let ecrans = null;
@@ -109,7 +112,7 @@ export function panneauRecherche(sections, { fiches }) {
     .catch((erreur) => { ecrans = null; throw erreur; }));
 
   const resultats = el('div', { class: 'recherche-resultats' });
-  const champ = el('input', { type: 'search', id: 'recherche-accueil', autocomplete: 'off', maxlength: 100, placeholder: personnes ? 'Ex. facturation, vacances, un nom de famille…' : 'Ex. vacances, horaires…' });
+  const champ = el('input', { type: 'search', id, autocomplete: 'off', maxlength: 100, placeholder: personnes ? 'Ex. facturation, vacances, un nom de famille…' : 'Ex. vacances, horaires…' });
   const lien = (adresse, nomIcone, titre, detail) => el('li', {}, el('a', { href: `#${adresse}` }, icone(nomIcone), el('span', {}, el('strong', {}, titre), el('span', { class: 'aide' }, detail))));
   const groupe = (titre, liens) => (liens.length ? [el('h3', {}, titre), el('ul', {}, liens)] : []);
 
@@ -138,11 +141,77 @@ export function panneauRecherche(sections, { fiches }) {
     clearTimeout(minuterie);
     minuterie = setTimeout(chercher, ATTENTE);
   });
-  return el('form', { class: 'panneau recherche', role: 'search', onsubmit: async (e) => {
+  // Au clavier : flèches entre le champ et les résultats.
+  const auClavier = (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const tous = [...resultats.querySelectorAll('a')];
+    if (!tous.length) return;
+    const i = tous.indexOf(document.activeElement);
+    e.preventDefault();
+    const suivant = i + (e.key === 'ArrowDown' ? 1 : -1);
+    (suivant < 0 ? champ : tous[Math.min(suivant, tous.length - 1)]).focus();
+  };
+  champ.addEventListener('keydown', auClavier);
+  resultats.addEventListener('keydown', auClavier);
+  /** Referme les résultats ; une réponse encore en route est ignorée. */
+  const fermer = () => {
+    clearTimeout(minuterie);
+    numero++;
+    resultats.replaceChildren();
+  };
+  const envoyer = async (e) => {
     e.preventDefault();
     clearTimeout(minuterie);
     await chercher();
     resultats.querySelector('a')?.focus();
-  } }, el('label', { for: 'recherche-accueil' }, 'Que cherchez-vous ?'),
-  el('div', { class: 'barre' }, champ, el('button', { type: 'submit' }, icone('recherche'), 'Rechercher')), resultats);
+  };
+  return { champ, resultats, chercher, fermer, envoyer };
+}
+
+/** Accueil : la recherche en grand. */
+export function panneauRecherche(sections, { fiches }) {
+  const { champ, resultats, envoyer } = moteur('recherche-accueil', sections, fiches);
+  return el('form', { class: 'panneau recherche', role: 'search', 'aria-label': 'Accueil', onsubmit: envoyer },
+    el('label', { for: 'recherche-accueil' }, 'Que cherchez-vous ?'),
+    el('div', { class: 'barre' }, champ, el('button', { type: 'submit' }, icone('recherche'), 'Rechercher')), resultats);
+}
+
+/** Barre du haut : la même, sur tous les écrans. Sur petit écran, un bouton l'ouvre. Ctrl+K y mène. */
+export function rechercheEntete(sections, { fiches }) {
+  const { champ, resultats, chercher, fermer, envoyer } = moteur('recherche-entete', sections, fiches);
+  champ.placeholder = 'Rechercher…';
+  champ.dataset.info = 'Un écran, une personne ou une famille. Raccourci : Ctrl + K.';
+  champ.setAttribute('aria-keyshortcuts', 'Control+K');
+  const form = el('form', { class: 'recherche-entete', role: 'search', 'aria-label': 'Toute l’application', id: 'zone-recherche-entete', onsubmit: envoyer },
+    el('label', { for: 'recherche-entete', class: 'visuellement-cache' }, 'Rechercher un écran, une personne ou une famille'), icone('recherche'), champ, resultats);
+  const bouton = el('button', { type: 'button', class: 'secondaire bouton-recherche', 'aria-expanded': 'false', 'aria-controls': 'zone-recherche-entete', onclick: () => basculer(!form.classList.contains('ouverte')) },
+    icone('recherche'), el('span', { class: 'visuellement-cache' }, 'Rechercher'));
+  function basculer(ouverte) {
+    form.classList.toggle('ouverte', ouverte);
+    bouton.setAttribute('aria-expanded', String(ouverte));
+    if (ouverte) champ.focus();
+    else fermer();
+  }
+  champ.addEventListener('focus', () => { if (champ.value.trim() && !resultats.childElementCount) chercher(); });
+  form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) fermer(); });
+  // Sinon le champ perd le focus, et la liste se referme avant le clic.
+  resultats.addEventListener('mousedown', (e) => e.preventDefault());
+  resultats.addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    champ.value = '';
+    basculer(false);
+  });
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const ouvert = resultats.childElementCount > 0;
+    if (ouvert) {
+      e.preventDefault();
+      champ.focus();
+      fermer();
+    } else if (!champ.value && form.classList.contains('ouverte')) {
+      basculer(false);
+      bouton.focus();
+    }
+  });
+  return { elements: [bouton, form], ouvrir: () => { basculer(true); champ.select(); } };
 }

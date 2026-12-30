@@ -21,6 +21,8 @@ export const INFOS_ONGLETS = {
   'pedagogie.cours': 'Les créneaux de l’année : jour, heure, professeur et salle.',
   'pedagogie.seance': 'Chaque rendez-vous daté : cours, réunion, événement…',
   'pedagogie.inscription': 'L’inscription de chaque élève, année par année.',
+  'nouvelle-inscription': 'L’élève, sa famille, l’adresse et les cours sur un seul écran.',
+  'fiches-abandonnees': 'Les fiches commencées puis laissées : sans famille, sans membre ou jamais inscrites.',
   reinscriptions: 'Reconduire les élèves de cette année pour l’année suivante.',
   'pedagogie.cursus': 'Les parcours proposés aux élèves, diplômants ou non.',
   'ressources.materiel': 'Tout le matériel de l’établissement, et la salle où il est rangé.',

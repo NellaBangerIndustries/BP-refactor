@@ -9,6 +9,9 @@ import { panneauAccesEleve } from '../acces-eleve.js';
 import { panneauCoursEleve } from '../cours-eleve.js';
 import { aUnDossier, dossier } from '../dossiers/dossier.js';
 import { ajoutMaterielSalle } from '../materiel-salle.js';
+import { peut } from '../etat.js';
+import { afficherFichesAbandonnees } from '../fiches-abandonnees.js';
+import { afficherNouvelleInscription } from '../nouvelle-inscription.js';
 import { afficherReinscriptions, panneauReinscription } from '../reinscriptions.js';
 import { panneauCalendrier } from '../calendrier.js';
 import { ECRANS, SECTIONS_FICHES } from './ecrans.js';
@@ -87,7 +90,7 @@ async function detacherFiche(enfant, description, ligne) {
 }
 
 /** Onglets qui ne sont pas une simple liste de fiches (`selon` dans ecrans.js = entité dont ils suivent les droits). */
-const ONGLETS = { reinscriptions: afficherReinscriptions };
+const ONGLETS = { reinscriptions: afficherReinscriptions, 'nouvelle-inscription': afficherNouvelleInscription, 'fiches-abandonnees': afficherFichesAbandonnees };
 
 // --- Écrans ------------------------------------------------------------------------------
 
@@ -101,7 +104,7 @@ const etatsListes = {};
 export async function afficherFiches(zone, section, chemin, rafraichir) {
   const catalogue = await api('GET', '/fiches');
   const droits = new Map(catalogue.map((d) => [d.entite, d]));
-  const accessible = (e) => droits.has(ECRANS[e]?.selon ?? e);
+  const accessible = (e) => droits.has(ECRANS[e]?.selon ?? e) && (ECRANS[e]?.permissions ?? []).every(peut);
   const onglets = SECTIONS_FICHES[section].filter(accessible);
   if (!onglets.length) return zone.append(el('p', { class: 'vide' }, 'Votre rôle ne donne accès à aucune fiche de cette section.'));
 
@@ -120,7 +123,7 @@ export async function afficherFiches(zone, section, chemin, rafraichir) {
     return ONGLETS[entite](zone, { modifier: Boolean(droits.get(ECRANS[entite].selon).inserer) }, async (texte) => {
       annonce = texte;
       await rafraichir();
-    });
+    }, id);
   }
   if (ECRANS[entite].unique) return afficherFicheUnique(zone, ctx, entite);
   if (id) return afficherFiche(zone, ctx, entite, id);
@@ -139,7 +142,9 @@ async function afficherListe(zone, ctx, entite) {
     el('input', { type: 'search', name: 'q', value: etat.recherche, placeholder: `Rechercher dans : ${ecran.titre.toLowerCase()}`, 'aria-label': `Rechercher dans : ${ecran.titre}` }),
     el('button', { type: 'submit', class: 'secondaire' }, icone('recherche'), 'Rechercher'),
     el('span', { class: 'espace-flexible' }),
-    droits.inserer && !etat.creation
+    ecran.creation && ECRANS[ecran.creation].permissions.every(peut)
+      ? el('a', { class: 'bouton accent', href: `#inscriptions/${ecran.creation}` }, icone('plus'), ECRANS[ecran.creation].titre)
+      : droits.inserer && !etat.creation
       ? el('button', { type: 'button', class: 'accent', onclick: () => { etat.creation = true; ctx.rafraichir(); } }, icone('plus'), `Nouvelle fiche : ${ecran.fiche}`)
       : '');
   rechercher.addEventListener('submit', (e) => {

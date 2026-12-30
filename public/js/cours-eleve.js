@@ -6,7 +6,7 @@ import { pour } from './formulaires.js';
 import { JOURS } from './fiches/valeurs.js';
 
 const dateFr = (d) => d.split('-').reverse().join('/');
-const horaire = (c) => {
+export const horaire = (c) => {
   if (!c.jour) return 'Horaire à définir';
   return `${JOURS[c.jour - 1]} ${c.passage ? `à ${c.passage}` : `${c.debut}-${c.fin}`}`;
 };
@@ -21,6 +21,26 @@ async function inscrire(eleveId, coursId) {
     if (!(await confirmer(`${erreur.message} Ajouter quand même ?`, 'Ajouter quand même'))) return null;
     return api('POST', chemin, { coursId, depasser: true });
   }
+}
+
+/**
+ * Département puis cours. `disponibles()` : cours encore proposés ; `departement` : choisi d'abord,
+ * les autres restent possibles. `rafraichir()` relit la liste.
+ */
+export function choixCours(disponibles, departement) {
+  const cours = el('select', { name: 'cours' });
+  const departements = [...new Map(disponibles().map((c) => [c.departement_id, c.departement]))];
+  const parDefaut = departements.some(([id]) => id === departement) ? departement : '';
+  const filtre = el('select', { onchange: () => rafraichir() },
+    el('option', { value: '' }, 'Tous les départements'),
+    departements.map(([id, libelle]) => el('option', { value: id, selected: id === parDefaut }, libelle)));
+  const rafraichir = () => cours.replaceChildren(
+    el('option', { value: '' }, '— choisir —'),
+    ...disponibles().filter((c) => !filtre.value || c.departement_id === filtre.value).map((c) =>
+      el('option', { value: c.id },
+        `${c.nom} — ${horaire(c)}${c.capacite ? ` — ${c.inscrits}/${c.capacite} inscrits${c.complet ? ', complet' : ''}` : ''}`)));
+  rafraichir();
+  return { champs: [el('label', {}, 'Département', filtre), el('label', {}, 'Cours à ajouter', cours)], select: cours, rafraichir };
 }
 
 /** `droits` : { modifier } ; `apres()` : redessine la fiche (l'inscription à l'année a pu être créée). */
@@ -65,22 +85,11 @@ export async function panneauCoursEleve(eleveId, droits, apres) {
   /** Département puis cours : le département de l'élève est proposé d'abord, les autres restent possibles. */
   function formulaireAjout(d) {
     if (!d.disponibles.length) return el('p', { class: 'aide' }, 'Aucun autre cours à proposer pour cette année.');
-    const departements = [...new Map(d.disponibles.map((c) => [c.departement_id, c.departement]))];
-    const parDefaut = departements.some(([id]) => id === d.departement) ? d.departement : '';
-    const cours = el('select', { name: 'cours' });
-    const remplir = (departement) => cours.replaceChildren(
-      el('option', { value: '' }, '— choisir —'),
-      ...d.disponibles.filter((c) => !departement || c.departement_id === departement).map((c) =>
-        el('option', { value: c.id },
-          `${c.nom} — ${horaire(c)}${c.capacite ? ` — ${`${c.inscrits}/${c.capacite} inscrits${c.complet ? ', complet' : ''}`}` : ''}`)));
-    remplir(parDefaut);
+    const { champs, select: cours } = choixCours(() => d.disponibles, d.departement);
     const zoneMessage = el('div', { class: 'pleine' });
     const bouton = el('button', { type: 'submit' }, 'Ajouter le cours');
     const form = el('form', { class: 'formulaire grille', novalidate: true },
-      el('label', {}, 'Département', el('select', { onchange: (e) => remplir(e.target.value) },
-        el('option', { value: '' }, 'Tous les départements'),
-        departements.map(([id, libelle]) => el('option', { value: id, selected: id === parDefaut }, libelle)))),
-      el('label', {}, 'Cours à ajouter', cours),
+      champs,
       zoneMessage,
       el('div', { class: 'actions pleine' }, bouton,
         el('button', { type: 'button', class: 'secondaire', onclick: () => {

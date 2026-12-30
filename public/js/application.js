@@ -17,6 +17,7 @@ import { afficherUtilisateurs } from './ecrans/utilisateurs.js';
 import { afficherFiches } from './fiches/listes.js';
 import { icone } from './icones.js';
 import { activerInfobulles } from './infobulles.js';
+import { rechercheEntete } from './recherche.js';
 import { reglage } from './reglages.js';
 
 const contenu = document.getElementById('contenu');
@@ -31,7 +32,7 @@ const SECTIONS = [
   { id: 'etablissements', groupe: 'Administration', titre: 'Établissements', description: 'Créer un établissement et choisir celui où travailler.', visible: estSuperAdmin, afficher: afficherEtablissements },
   { id: 'etablissement', groupe: 'Administration', titre: 'Mon établissement', description: 'Sites, années scolaires, communes, listes.', visible: estPersonnel, afficher: fiches('etablissement'), etablissement: true },
   { id: 'appel', groupe: 'Scolarité', titre: 'Appel', description: 'Noter les présents, les absents et les retards de chaque séance.', visible: () => peut('evaluations.saisir'), afficher: afficherAppel, etablissement: true },
-  { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Familles, élèves, enseignants, personnel et partenaires.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
+  { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Familles, élèves, enseignants, personnel, partenaires et fiches abandonnées.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
   { id: 'inscriptions', groupe: 'Scolarité', titre: 'Inscriptions', description: 'Inscriptions, réinscriptions et pièces à demander aux familles.', visible: () => peut('personnes.lire'), afficher: fiches('inscriptions'), etablissement: true },
   { id: 'classes', groupe: 'Scolarité', titre: 'Classes', description: 'Classes (disciplines), départements et cycles.', visible: estPersonnel, afficher: fiches('classes'), etablissement: true },
   { id: 'cours', groupe: 'Scolarité', titre: 'Cours', description: 'Créneaux, séances et cursus.', visible: estPersonnel, afficher: fiches('cours'), etablissement: true },
@@ -81,6 +82,11 @@ async function demarrer() {
     basculerMenu(false);
     boutonMenu.focus();
   });
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k' || !recherche || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    recherche.ouvrir();
+  });
   document.querySelector('.lien-evitement').addEventListener('click', (e) => {
     // Le # sert d'adresse aux écrans : le lien déplace le focus sans changer d'écran.
     e.preventDefault();
@@ -102,6 +108,17 @@ function basculerMenu(ouvert) {
 
 const initiales = (texte) => texte.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((m) => m[0].toUpperCase()).join('');
 
+/** Recherche de la barre du haut, refaite seulement si l'établissement ouvert change : la saisie en cours reste. */
+let recherche = null;
+let rechercheDe;
+function afficherRecherche(visibles) {
+  const cle = etat.compte.organisation?.id ?? null;
+  if (!estPersonnel() || (recherche && rechercheDe === cle)) return;
+  rechercheDe = cle;
+  recherche = rechercheEntete(visibles.filter((s) => aUnEtablissement() || !s.etablissement), { fiches: aUnEtablissement() });
+  document.getElementById('recherche').replaceChildren(...recherche.elements);
+}
+
 function afficherEntete(actuelle) {
   const { compte } = etat;
   const nom = compte.nom ?? compte.email;
@@ -119,6 +136,7 @@ function afficherEntete(actuelle) {
 
   const lien = (s) => el('li', {}, el('a', { href: `#${s.id}`, 'data-info': s.description, 'aria-current': s.id === actuelle ? 'page' : undefined }, icone(s.id), s.titre));
   const visibles = sectionsVisibles();
+  afficherRecherche(visibles);
   if (reglage('interface') === 'classique') return menu.replaceChildren(el('ul', {}, visibles.map(lien)));
   menu.replaceChildren(...GROUPES.flatMap((groupe, i) => {
     const sections = visibles.filter((s) => s.groupe === groupe);

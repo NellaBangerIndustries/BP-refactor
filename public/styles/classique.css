@@ -208,15 +208,15 @@
   button:hover, a.bouton:hover { background: var(--primaire-survol); border-color: var(--primaire-survol); color: var(--primaire-texte-sur); }
   button.secondaire, a.bouton.secondaire { background: var(--surface); color: var(--primaire); }
   button.secondaire:hover, a.bouton.secondaire:hover { background: var(--primaire-teinte); color: var(--primaire-sur-teinte); border-color: var(--primaire); }
-  button.accent { background: var(--accent-fort); border-color: var(--accent-fort); color: #ffffff; }
-  button.accent:hover { background: var(--accent-survol); border-color: var(--accent-survol); }
+  :is(button, a.bouton).accent { background: var(--accent-fort); border-color: var(--accent-fort); color: #ffffff; }
+  :is(button, a.bouton).accent:hover { background: var(--accent-survol); border-color: var(--accent-survol); }
   button.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
   button.danger:hover { background: var(--danger-teinte); color: var(--danger-sur-teinte); }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
   button[aria-busy='true'] { cursor: progress; }
   a.bouton { min-height: 2.25rem; padding: 0.35rem 0.85rem; font-size: 0.9rem; }
   @media (prefers-color-scheme: dark) {
-    button.accent { color: #1c0d02; }
+    :is(button, a.bouton).accent { color: #1c0d02; }
   }
 
   /* Icônes : taille du texte par défaut, ajustée selon le contexte. */
