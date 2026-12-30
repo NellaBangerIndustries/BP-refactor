@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type SQL, sql } from 'drizzle-orm';
 import { aLaPermission, type Compte, estPersonnel } from '../auth/compte.js';
+import { contientLesMots } from '../commun/texte-sql.js';
 import type { Tx } from '../db/organisation-db.service.js';
 import { type Description, GestionService, type Valeurs } from '../gestion/gestion.service.js';
 import { COLONNES_SYSTEME, type Entite, ENTITES } from './catalogue.js';
@@ -91,7 +92,7 @@ export class FichesService {
       if (!colonne) throw new BadRequestException(`Colonne de filtre inconnue : ${options.filtre.colonne}`);
       conditions.push(sql`t.${sql.identifier(colonne.nom)} = cast(${options.filtre.valeur} as ${sql.raw(colonne.type)})`);
     }
-    if (options.recherche) conditions.push(sql`(${sql.raw(e.recherche ?? e.libelle)}) ilike ${`%${echapperLike(options.recherche)}%`}`);
+    if (options.recherche) conditions.push(contientLesMots(sql`concat_ws(' ', ${sql.raw(e.recherche ?? e.libelle)}, ${sql.raw(e.rechercheListe ?? 'null')})`, options.recherche));
     const where = conditions.length ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
 
     // Chaque clé étrangère est accompagnée de son libellé : « <colonne>__libelle ».
@@ -115,6 +116,7 @@ export class FichesService {
             : sql`t.${sql.identifier(c.nom)}::text as ${sql.identifier(c.nom)}`,
         ),
         sql`(${sql.raw(e.libelle)}) as "__libelle"`,
+        ...(e.apercu ? [sql`(${sql.raw(e.apercu)}) as "__apercu"`] : []),
       ],
       sql`, `,
     );
@@ -166,7 +168,7 @@ export class FichesService {
     // Restriction propre à cette colonne (catalogue.ts, jamais la requête), ex. une seule liste de valeurs.
     const filtre = e.filtresOptions?.[colonne];
     if (filtre) conditions.push(sql`(${sql.raw(filtre)})`);
-    if (recherche) conditions.push(sql`(${sql.raw(ref.recherche ?? ref.libelle)}) ilike ${`%${echapperLike(recherche)}%`}`);
+    if (recherche) conditions.push(contientLesMots(sql`(${sql.raw(ref.recherche ?? ref.libelle)})`, recherche));
     const where = conditions.length ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
     const { rows } = await tx.execute<{ id: string; libelle: string | null }>(sql`
       select t.id::text as id, (${sql.raw(ref.libelle)}) as libelle
@@ -235,9 +237,4 @@ export class FichesService {
     const [schema, table] = nom.split('.');
     return sql`${sql.identifier(schema)}.${sql.identifier(table)}`;
   }
-}
-
-/** Une recherche « 50% » cherche le texte 50%, pas un motif. */
-function echapperLike(texte: string) {
-  return texte.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

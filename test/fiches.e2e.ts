@@ -160,6 +160,25 @@ describe('Fiches : établissement, personnes, cours (HTTP)', () => {
     expect((await consultation.envoyer('delete', '/api/fiches/pedagogie.cours', { cle: { id: cible } })).status).toBe(403);
   });
 
+  it('un prénom trouve l’élève et sa famille ; un parent trouve ses enfants', async () => {
+    const foyer_id = await creer('personnes.foyer', { libelle: 'Foyer Benali' });
+    const membre = async (nom: string, prenom: string, role: string) => {
+      const personne_id = await creer('personnes.personne', { nom, prenom });
+      await creer('personnes.membre_foyer', { foyer_id, personne_id, role });
+      if (role === 'enfant') await creer('personnes.eleve', { personne_id });
+    };
+    await membre('Benali', 'Yanis', 'enfant');
+    await membre('Benali', 'Inès', 'enfant');
+    await membre('Kerouédan', 'Solène', 'responsable_1');
+    const trouver = async (entite: string, q: string) => (await lister(sa, entite, `?recherche=${encodeURIComponent(q)}`)).lignes.map((l) => l.__libelle);
+    expect(await trouver('personnes.foyer', 'yanis')).toEqual(['Foyer Benali']);
+    expect(await trouver('personnes.foyer', 'kerouedan solene')).toEqual(['Foyer Benali']);
+    expect((await lister(sa, 'personnes.foyer', '?recherche=yanis')).lignes[0].__apercu).toMatch(/^Solène Kerouédan, .*Yanis Benali/);
+    expect(await trouver('personnes.eleve', 'yanis')).toEqual(['Benali Yanis']); // pas sa sœur
+    expect(await trouver('personnes.eleve', 'Solene')).toEqual(['Benali Inès', 'Benali Yanis']);
+    expect(await trouver('personnes.foyer', 'introuvable')).toEqual([]);
+  });
+
   it('trie toute la liste côté serveur : ordre français, sens inverse, fiches liées par leur libellé', async () => {
     const zola = await creer('personnes.personne', { nom: 'Zola', prenom: 'Trieur' });
     const amiel = await creer('personnes.personne', { nom: 'amiel', prenom: 'Trieur' });

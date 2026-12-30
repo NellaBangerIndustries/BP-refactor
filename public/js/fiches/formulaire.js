@@ -1,8 +1,10 @@
 // Formulaires de fiches, construits à partir de la description renvoyée par l'API.
 
-import { api, el, message } from '../commun.js';
+import { annoncer, api, el, message } from '../commun.js';
 import { ajouterCommune, brancherRechercheCommune, lierCodePostalVille, remplirOfficiel } from '../communes.js';
-import { confirmer } from '../dialogues.js';
+import { avertir, confirmer } from '../dialogues.js';
+import { peut } from '../etat.js';
+import { icone } from '../icones.js';
 import { infoColonne } from '../infos.js';
 import { champChoixMultiple } from './choix-multiple.js';
 import { champHoraires } from './horaires.js';
@@ -43,7 +45,35 @@ function choixReference(entite, c, valeur, libelleActuel) {
     minuterie = setTimeout(() => charger(recherche.value.trim()), 250);
   });
   if (c.modifiable) charger('');
-  return el('div', { class: 'reference' }, recherche, select);
+  // Une personne se crée sur place : elle n'a pas de liste à elle.
+  const creer = c.reference === 'personnes.personne' && c.modifiable && peut('personnes.modifier')
+    ? el('button', { type: 'button', class: 'secondaire nouvelle-personne', onclick: () => nouvellePersonne(select).catch((erreur) => avertir(erreur.message)) }, icone('plus'), 'Nouvelle personne') : '';
+  return el('div', { class: 'reference' }, recherche, select, creer);
+}
+
+/** Crée une personne dans une fenêtre, puis la choisit dans la liste `select`. */
+async function nouvellePersonne(select) {
+  const entite = 'personnes.personne';
+  const { description, droits } = await api('GET', `/fiches/${entite}?limite=1`);
+  const titre = `titre-personne-${++numeroAide}`;
+  const dialogue = el('dialog', { class: 'dialogue dialogue-fiche', 'aria-labelledby': titre }, el('h2', { id: titre }, 'Nouvelle personne'));
+  const form = formulaireFiche(entite, description, droits, null, {}, ({ cle }) => {
+    const nom = ['nom', 'prenom'].map((n) => form.elements.namedItem(n).value.trim()).join(' ');
+    select.append(el('option', { value: cle.id, selected: true }, nom));
+    select.value = cle.id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    dialogue.close();
+    annoncer(`${nom} : personne créée et choisie.`);
+  });
+  ajouterAnnuler(form, () => dialogue.close());
+  dialogue.append(form);
+  dialogue.addEventListener('close', () => {
+    dialogue.remove();
+    select.focus();
+  });
+  document.body.append(dialogue);
+  dialogue.showModal();
+  form.querySelector('input:not([type=hidden]), select')?.focus();
 }
 
 function controle(entite, c, ligne) {

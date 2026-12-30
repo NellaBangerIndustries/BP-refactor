@@ -12,7 +12,7 @@ export const SECTIONS_FICHES = {
     'finance.commune', 'finance.zone_tarif', 'socle.liste_valeur',
   ],
   personnes: [
-    'personnes.personne', 'personnes.foyer', 'personnes.eleve', 'personnes.enseignant',
+    'personnes.foyer', 'personnes.eleve', 'personnes.enseignant',
     'personnes.personnel', 'personnes.organisation_externe',
   ],
   inscriptions: ['pedagogie.inscription', 'reinscriptions', 'personnes.piece_requise'],
@@ -57,6 +57,8 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - calculees : colonnes de liste calculées ({ titre, rendu }) ;
  *  - actions : actions en un clic ({ libelle, info, si(ligne), valeurs(), annonce }) ;
  *  - automatiques : champs que la base remplit s'ils sont laissés vides à la création.
+ *  - apercu : titre de la colonne d'aperçu, juste après le nom (texte donné par `apercu` dans catalogue.ts) ;
+ *  - sansListe : fiche sans onglet ni liste ;
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
  *  - avertir : reçoit les valeurs à enregistrer, renvoie un avertissement à confirmer (ou null).
@@ -135,8 +137,17 @@ export const ECRANS = {
   'socle.liste_valeur': { titre: 'Listes de valeurs', fiche: 'valeur', liste: ['type_liste', 'code', 'libelle', 'ordre', 'actif'] },
   'personnes.piece_requise': { titre: 'Pièces requises', fiche: 'pièce requise', liste: ['libelle', 'cible', 'annee_scolaire_id', 'obligatoire', 'actif'] },
 
+  // Pas d'onglet : on y arrive depuis une famille, un élève, un enseignant… ou la recherche de l'accueil.
   'personnes.personne': {
-    titre: 'Personnes', fiche: 'personne', liste: ['nom', 'prenom', 'date_naissance', 'email', 'telephone_mobile', 'ville'],
+    titre: 'Personnes', fiche: 'personne', sansListe: true,
+    // Vaut surtout à la création : évite de saisir deux fois la même personne.
+    avertir: async (v) => {
+      if (!v.nom || !v.prenom) return null;
+      const nom = `${v.nom} ${v.prenom}`.trim();
+      const connues = await api('GET', `/recherche?q=${encodeURIComponent(nom.slice(0, 100))}`).catch(() => []);
+      const meme = connues.find((p) => p.type !== 'foyer' && p.nom.localeCompare(nom, 'fr', { sensitivity: 'base' }) === 0);
+      return meme ? `${meme.nom}${meme.detail ? ` (${meme.detail})` : ''} existe déjà.` : null;
+    }, liste: ['nom', 'prenom', 'date_naissance', 'email', 'telephone_mobile', 'ville'],
     enfants: [
       { entite: 'personnes.membre_foyer', par: 'personne_id', titre: 'Foyers' },
       { entite: 'personnes.eleve', par: 'personne_id', titre: 'Profil élève', unique: true },
@@ -150,7 +161,7 @@ export const ECRANS = {
     ],
   },
   'personnes.foyer': {
-    titre: 'Foyers', fiche: 'foyer', liste: ['libelle', 'code_postal', 'ville'],
+    titre: 'Foyers', fiche: 'foyer', liste: ['libelle', 'code_postal', 'ville'], apercu: 'Membres',
     enfants: [
       { entite: 'personnes.membre_foyer', par: 'foyer_id', titre: 'Membres' },
       { entite: 'personnes.foyer_annee', par: 'foyer_id', titre: 'Données annuelles (quotient familial, échéances)' },
@@ -161,7 +172,7 @@ export const ECRANS = {
   'personnes.membre_foyer': { titre: 'Membres de foyer', fiche: 'membre', liste: ['personne_id', 'foyer_id', 'role', 'lien_parente', 'payeur', 'destinataire_courrier'] },
   'personnes.foyer_annee': { titre: 'Données annuelles', fiche: 'année du foyer', liste: ['annee_scolaire_id', 'quotient_familial', 'tranche_qf_id', 'zone_tarif_id', 'nb_echeances'] },
   'personnes.eleve': {
-    titre: 'Élèves', fiche: 'élève', liste: ['personne_id', 'numero_eleve', 'statut', 'site_id', 'departement_id', 'dominante_classe_id'],
+    titre: 'Élèves', fiche: 'élève', apercu: 'Famille', liste: ['personne_id', 'numero_eleve', 'statut', 'site_id', 'departement_id', 'dominante_classe_id'],
     automatiques: ['numero_eleve'],
     discrets: ['numero_eleve'],
     aides: {

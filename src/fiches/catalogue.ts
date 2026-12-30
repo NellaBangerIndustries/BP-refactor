@@ -13,6 +13,10 @@ export interface Entite {
   libelle: string;
   /** Texte où l'on cherche (SQL sur l'alias t), si ce n'est pas seulement le libellé. */
   recherche?: string;
+  /** Texte ajouté à la recherche des listes, pas à celle des menus déroulants (SQL sur l'alias t). */
+  rechercheListe?: string;
+  /** Colonne d'aperçu des listes, « __apercu » (SQL sur l'alias t). */
+  apercu?: string;
   creation?: boolean;
   suppression?: boolean;
   /** Ordre des listes (SQL sur l'alias t) ; par défaut le libellé. */
@@ -42,6 +46,17 @@ export const nomEleve = (personneId: string) =>
                 and h.id <> p.id and h.deleted_at is null and he.deleted_at is null)
            then coalesce(' (' || to_char(p.date_naissance, 'DD/MM/YYYY') || ')', ' (date de naissance à renseigner)') else '' end
       from personnes.personne p where p.id = ${personneId})`;
+
+/** Membres d'un foyer et foyers d'une personne, en une ligne de texte. */
+const membresFoyer = `(select string_agg(p.prenom || ' ' || p.nom, ', ' order by m.role = 'enfant', p.date_naissance, p.prenom)
+   from personnes.membre_foyer m join personnes.personne p on p.id = m.personne_id and p.deleted_at is null where m.foyer_id = t.id)`;
+const foyersDe = (personneId: string) => `(select string_agg(distinct f.libelle, ', ')
+   from personnes.membre_foyer m join personnes.foyer f on f.id = m.foyer_id and f.deleted_at is null where m.personne_id = ${personneId})`;
+/** Les responsables seulement : chercher un élève ne doit pas ramener ses frères et sœurs. */
+const responsablesDe = (personneId: string) => `(select string_agg(p.nom || ' ' || p.prenom, ' ')
+   from personnes.membre_foyer m join personnes.membre_foyer r on r.foyer_id = m.foyer_id and r.role in ('responsable_1', 'responsable_2') and r.personne_id <> m.personne_id
+   join personnes.foyer f on f.id = m.foyer_id and f.deleted_at is null
+   join personnes.personne p on p.id = r.personne_id and p.deleted_at is null where m.personne_id = ${personneId})`;
 
 const ADMIN = 'administration';
 /** Paramètres de l'établissement (sites, années, calendrier, listes…) : administration et secrétariat. */
@@ -81,7 +96,7 @@ export const ENTITES: Record<string, Entite> = {
 
   // --- Personnes -------------------------------------------------------------
   'personnes.personne': { lire: PERS_L, ecrire: PERS_E, libelle: "t.nom || ' ' || t.prenom" },
-  'personnes.foyer': { lire: PERS_L, ecrire: PERS_E, libelle: 't.libelle' },
+  'personnes.foyer': { lire: PERS_L, ecrire: PERS_E, libelle: 't.libelle', recherche: `concat_ws(' ', t.libelle, ${membresFoyer})`, apercu: membresFoyer },
   'personnes.membre_foyer': {
     lire: PERS_L,
     ecrire: PERS_E,
@@ -98,6 +113,8 @@ export const ENTITES: Record<string, Entite> = {
     libelle: nomEleve('t.personne_id'),
     // Le numéro n'est pas affiché dans les menus, mais il sert toujours à retrouver un élève.
     recherche: `${nomPersonne('t.personne_id')} || ' ' || t.numero_eleve`,
+    rechercheListe: `concat_ws(' ', ${foyersDe('t.personne_id')}, ${responsablesDe('t.personne_id')})`,
+    apercu: foyersDe('t.personne_id'),
     filtresOptions: { departement_id: 't.actif' },
   },
   'personnes.etudiant': {

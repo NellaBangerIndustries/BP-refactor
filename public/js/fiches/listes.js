@@ -19,14 +19,13 @@ import { affichage, dateDepuisPg, estHorodatage, libelleColonne, libelleValeur }
 function colonnesListe(entite, description, exclues = []) {
   const ecran = ECRANS[entite] ?? {};
   const noms = ecran.liste ?? description.colonnes.filter((c) => saisissable(c, {})).slice(0, 5).map((c) => c.nom);
-  return [
-    ...noms
+  const colonnes = noms
       .filter((nom) => !exclues.includes(nom))
       .map((nom) => description.colonnes.find((c) => c.nom === nom))
       .filter(Boolean)
-      .map((c) => ({ titre: libelleColonne(c.nom, entite), info: ecran.aides?.[c.nom] ?? infoColonne(entite, c.nom), rendu: (ligne) => affichage(c, ligne, entite), tri: c.nom, valeurTri: (ligne) => valeurTriable(c, ligne) })),
-    ...(ecran.calculees ?? []),
-  ];
+      .map((c) => ({ titre: libelleColonne(c.nom, entite), info: ecran.aides?.[c.nom] ?? infoColonne(entite, c.nom), rendu: (ligne) => affichage(c, ligne, entite), tri: c.nom, valeurTri: (ligne) => valeurTriable(c, ligne) }));
+  if (ecran.apercu) colonnes.splice(1, 0, { titre: ecran.apercu, rendu: (ligne) => ligne.__apercu ?? '—' });
+  return [...colonnes, ...(ecran.calculees ?? [])];
 }
 
 /** Valeur qui ordonne une colonne comme on la lit : libellé d'une fiche liée, nombre, date réelle… */
@@ -107,7 +106,8 @@ export async function afficherFiches(zone, section, chemin, rafraichir) {
   if (!onglets.length) return zone.append(el('p', { class: 'vide' }, 'Votre rôle ne donne accès à aucune fiche de cette section.'));
 
   const [demandee, id] = chemin;
-  const entite = demandee && ECRANS[demandee] && accessible(demandee) ? demandee : onglets[0];
+  const existe = demandee && ECRANS[demandee] && accessible(demandee) && (id || !ECRANS[demandee].sansListe);
+  const entite = existe ? demandee : onglets[0];
   zone.append(el('nav', { class: 'onglets', 'aria-label': 'Rubriques de la section' },
     onglets.map((e) => el('a', { href: `#${section}/${e}`, 'data-info': INFOS_ONGLETS[e], 'aria-current': e === entite ? 'page' : undefined }, ECRANS[e].titre))));
 
@@ -310,7 +310,7 @@ async function resumeSites(ctx, organisation) {
 
 async function afficherFiche(zone, ctx, entite, id) {
   const ecran = ECRANS[entite];
-  const retour = el('a', { href: `#${ctx.section}/${entite}`, class: 'retour' }, icone('retour'), `Retour : ${ecran.titre}`);
+  const retour = el('a', { href: ecran.sansListe ? `#${ctx.section}` : `#${ctx.section}/${entite}`, class: 'retour' }, icone('retour'), `Retour : ${ecran.titre}`);
   const { description, droits, lignes } = await api('GET', `/fiches/${entite}?filtre=id&valeur=${encodeURIComponent(id)}&limite=1`);
   const ligne = lignes[0];
   if (!ligne) return zone.append(retour, el('p', { class: 'message erreur' }, 'Fiche introuvable (supprimée, ou dans un autre établissement).'));

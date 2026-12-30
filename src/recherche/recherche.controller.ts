@@ -4,13 +4,11 @@ import { type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { contexte, Permission } from '../auth/acces.policy.js';
 import type { Compte } from '../auth/compte.js';
+import { contientLesMots } from '../commun/texte-sql.js';
 import { OrganisationDb } from '../db/organisation-db.service.js';
 
 const TexteSchema = z.string().trim().min(2).max(100);
 const MAX = 8;
-
-/** Sans accents ni majuscules, comme ce qu'on tape vite. */
-const simple = (x: SQL) => sql`regexp_replace(lower(normalize(${x}, NFD)), '[\u0300-\u036f]', '', 'g')`;
 
 /** Recherche de l'accueil : personnes et familles, quel que soit l'ordre du nom et du prénom. */
 @Controller('recherche')
@@ -20,15 +18,15 @@ export class RechercheController {
   @Permission('personnes.lire')
   @Get()
   chercher(@CurrentUser() compte: Compte, @Query('q', { schema: TexteSchema }) q: string) {
-    const mots = q.split(/\s+/).slice(0, 6).map((m) => `%${m.replace(/[\\%_]/g, '\\$&')}%`);
-    const contient = (texte: SQL) => sql.join(mots.map((m) => sql`${simple(texte)} like ${simple(sql`${m}::text`)}`), sql` and `);
+    const contient = (texte: SQL) => contientLesMots(texte, q);
     return this.orgDb.withOrganisation(contexte(compte), async (tx) => {
       const { rows } = await tx.execute(sql`
         select type, id, nom, detail from (
           select case when e.id is not null then 'eleve' when en.id is not null then 'enseignant' when pe.id is not null then 'personnel' else 'personne' end as type,
                  coalesce(e.id, en.id, pe.id, p.id) as id, concat_ws(' ', p.nom, p.prenom) as nom,
                  case when e.id is not null then coalesce('né(e) le ' || to_char(p.date_naissance, 'DD/MM/YYYY'), 'n° ' || e.numero_eleve)
-                      when pe.id is not null and en.id is null then pe.fonction else p.ville end as detail
+                      when pe.id is not null and en.id is null then pe.fonction else coalesce((select 'parent · ' || string_agg(distinct f.libelle, ', ') from personnes.membre_foyer m join personnes.foyer f on f.id = m.foyer_id and f.deleted_at is null
+                                     where m.personne_id = p.id and m.role in ('responsable_1', 'responsable_2')), p.ville) end as detail
             from personnes.personne p
             left join personnes.eleve e on e.personne_id = p.id and e.deleted_at is null
             left join lateral (select x.id from personnes.enseignant x where x.personne_id = p.id and x.deleted_at is null limit 1) en on true

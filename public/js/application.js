@@ -31,7 +31,7 @@ const SECTIONS = [
   { id: 'etablissements', groupe: 'Administration', titre: 'Établissements', description: 'Créer un établissement et choisir celui où travailler.', visible: estSuperAdmin, afficher: afficherEtablissements },
   { id: 'etablissement', groupe: 'Administration', titre: 'Mon établissement', description: 'Sites, années scolaires, communes, listes.', visible: estPersonnel, afficher: fiches('etablissement'), etablissement: true },
   { id: 'appel', groupe: 'Scolarité', titre: 'Appel', description: 'Noter les présents, les absents et les retards de chaque séance.', visible: () => peut('evaluations.saisir'), afficher: afficherAppel, etablissement: true },
-  { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Fiches, foyers, élèves, enseignants, partenaires.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
+  { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Familles, élèves, enseignants, personnel et partenaires.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
   { id: 'inscriptions', groupe: 'Scolarité', titre: 'Inscriptions', description: 'Inscriptions, réinscriptions et pièces à demander aux familles.', visible: () => peut('personnes.lire'), afficher: fiches('inscriptions'), etablissement: true },
   { id: 'classes', groupe: 'Scolarité', titre: 'Classes', description: 'Classes (disciplines), départements et cycles.', visible: estPersonnel, afficher: fiches('classes'), etablissement: true },
   { id: 'cours', groupe: 'Scolarité', titre: 'Cours', description: 'Créneaux, séances et cursus.', visible: estPersonnel, afficher: fiches('cours'), etablissement: true },

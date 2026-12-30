@@ -10,7 +10,6 @@ export const INFOS_ONGLETS = {
   'finance.zone_tarif': 'Groupes de communes qui partagent le même tarif.',
   'socle.liste_valeur': 'Les choix proposés dans certains menus déroulants, comme les catégories de matériel.',
   'personnes.piece_requise': 'Les documents à demander aux familles.',
-  'personnes.personne': 'Toutes les personnes connues : élèves, parents, enseignants, personnel.',
   'personnes.foyer': 'Les familles : leurs membres, qui paie et qui reçoit le courrier.',
   'personnes.eleve': 'Les élèves, leurs cours et leurs inscriptions.',
   'personnes.enseignant': 'Les professeurs, leurs disciplines et leurs cours.',
