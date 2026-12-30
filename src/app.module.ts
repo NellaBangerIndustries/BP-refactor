@@ -25,6 +25,7 @@ import { OrganisationsModule } from './organisations/organisations.module.js';
 import { PersonnesModule } from './personnes/personnes.module.js';
 import { PlanningsModule } from './plannings/plannings.module.js';
 import { ProfilModule } from './profil/profil.module.js';
+import { RechercheModule } from './recherche/recherche.module.js';
 import { SanteController } from './sante.controller.js';
 import { TableauDeBordController } from './tableau-de-bord/tableau-de-bord.controller.js';
 import { StatistiquesModule } from './statistiques/statistiques.module.js';
@@ -74,6 +75,7 @@ export const observeActif = Boolean(appKey && appSecret);
     AuditModule,
     PlanningsModule,
     ProfilModule,
+    RechercheModule,
     StatistiquesModule,
     TarifsModule,
   ],

@@ -3,6 +3,7 @@
 import { api, el } from '../commun.js';
 import { aUnEspace, aUnEtablissement, estPersonnel, estSuperAdmin, etat } from '../etat.js';
 import { icone } from '../icones.js';
+import { panneauRecherche } from '../recherche.js';
 import { reglage } from '../reglages.js';
 
 const TUILES = [
@@ -44,6 +45,8 @@ export async function afficherAccueil(zone, _chemin, _rafraichir, sections) {
   const moderne = reglage('interface') === 'moderne';
   const raccourcis = sections.filter((s) => !['accueil', 'profil', 'parametres'].includes(s.id));
   zone.append(el('p', { class: 'aide' }, `Bonjour ${compte.nom ?? compte.email}. Que souhaitez-vous faire ?`));
+  // Sans établissement choisi, seules les sections qui n'en dépendent pas s'ouvrent.
+  if (estPersonnel()) zone.append(panneauRecherche(sections.filter((s) => aUnEtablissement() || !s.etablissement), { fiches: aUnEtablissement() }));
   if (moderne && estPersonnel() && aUnEtablissement()) zone.append(...(await tableauDeBord()));
   if (estSuperAdmin() && !aUnEtablissement()) {
     zone.append(el('p', { class: 'message info' }, el('span', {}, 'Commencez par ', el('a', { href: '#etablissements' }, 'choisir un établissement'), '.')));
