@@ -21,6 +21,7 @@
   .choix-multiple .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.25rem 1.25rem; padding-left: 1.75rem; }
   .champ-annee { max-width: 16rem; margin-bottom: 1rem; }
   .panneau .tableau + .formulaire { margin-top: 1.25rem; }
+  .tableau + .panneau { margin-top: 1.25rem; }
   .badge { white-space: nowrap; overflow-wrap: normal; }
   /* Infobulles (js/infobulles.js). Pas de « display » ici : c'est « popover » qui la montre et la cache. */
   .infobulle {

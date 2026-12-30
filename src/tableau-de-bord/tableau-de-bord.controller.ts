@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { Connecte, contexte } from '../auth/acces.policy.js';
 import { aLaPermission, type Compte, estPersonnel } from '../auth/compte.js';
 import { OrganisationDb } from '../db/organisation-db.service.js';
+import { lireRappels, lireReglages } from '../materiel/rappels.js';
 
 /** Chiffres et séances du jour pour l'accueil : chaque bloc suit les droits du compte (null = pas d'accès). */
 @Controller('tableau-de-bord')
@@ -40,7 +41,8 @@ export class TableauDeBordController {
           left join ressources.salle sa on sa.id = coalesce(s.salle_id, c.salle_id)
          where s.debut >= current_date and s.debut < current_date + 1
          order by s.debut, titre limit 12`);
-      return { chiffres: rows[0], seances: seances.rows };
+      const rappels = peut('materiel.gerer') ? (await lireRappels(tx, await lireReglages(tx))).length : null;
+      return { chiffres: { ...rows[0], rappels }, seances: seances.rows };
     });
   }
 }

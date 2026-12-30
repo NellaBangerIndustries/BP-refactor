@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { createObserveModule } from '@nestjs/observe';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AccesPolicy } from './auth/acces.policy.js';
@@ -21,6 +22,7 @@ import { ElevesModule } from './eleves/eleves.module.js';
 import { EspaceModule } from './espace/espace.module.js';
 import { FichesModule } from './fiches/fiches.module.js';
 import { GestionModule } from './gestion/gestion.module.js';
+import { MaterielModule } from './materiel/materiel.module.js';
 import { OrganisationsModule } from './organisations/organisations.module.js';
 import { PersonnesModule } from './personnes/personnes.module.js';
 import { PlanningsModule } from './plannings/plannings.module.js';
@@ -59,6 +61,8 @@ export const observeActif = Boolean(appKey && appSecret);
     // Limite générale par adresse IP ; la connexion a sa propre limite, plus stricte. Une fiche fait
     // plusieurs demandes et toute une école partage souvent la même adresse : 300 bloquait le travail normal.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 1500 }]),
+    // Tâches horaires (rappels du matériel par e-mail).
+    ScheduleModule.forRoot(),
     DbModule,
     AuthModule,
     OrganisationsModule,
@@ -73,6 +77,7 @@ export const observeActif = Boolean(appKey && appSecret);
     EspaceModule,
     AppelModule,
     AuditModule,
+    MaterielModule,
     PlanningsModule,
     ProfilModule,
     RechercheModule,

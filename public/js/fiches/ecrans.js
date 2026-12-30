@@ -19,7 +19,7 @@ export const SECTIONS_FICHES = {
   classes: ['pedagogie.classe', 'pedagogie.departement', 'pedagogie.cycle'],
   cours: ['pedagogie.cours', 'pedagogie.seance', 'pedagogie.cursus'],
   salles: ['ressources.salle'],
-  materiel: ['ressources.materiel', 'ressources.pret', 'ressources.maintenance', 'ressources.prestation'],
+  materiel: ['ressources.materiel', 'rappels-materiel', 'ressources.pret', 'ressources.maintenance', 'ressources.prestation'],
   mediatheque: ['ressources.notice_media', 'ressources.exemplaire', 'ressources.emprunt_media', 'ressources.artiste'],
 };
 
@@ -55,7 +55,7 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - libelles / aides : nom et texte d'aide d'un champ ;
  *  - unParmi : groupes de champs dont exactement un doit être rempli (la base l'impose aussi) ;
  *  - calculees : colonnes de liste calculées ({ titre, rendu }) ;
- *  - actions : actions en un clic ({ libelle, info, si(ligne), valeurs(), annonce }) ;
+ *  - actions : actions en un clic ({ libelle, info, si(ligne), valeurs(), annonce : texte ou fonction(ligne) }) ;
  *  - automatiques : champs que la base remplit s'ils sont laissés vides à la création.
  *  - apercu : titre de la colonne d'aperçu, juste après le nom (texte donné par `apercu` dans catalogue.ts) ;
  *  - sansListe : fiche sans onglet ni liste ;
@@ -230,6 +230,7 @@ export const ECRANS = {
   'nouvelle-inscription': { titre: 'Nouvelle inscription', selon: 'pedagogie.inscription', permissions: ['inscriptions.gerer', 'personnes.modifier'] },
   'fiches-abandonnees': { titre: 'Fiches abandonnées', selon: 'personnes.personne' },
   reinscriptions: { titre: 'Réinscriptions', selon: 'pedagogie.inscription' },
+  'rappels-materiel': { titre: 'Rappels', selon: 'ressources.pret' },
   'pedagogie.classe': {
     titre: 'Classes', fiche: 'classe', liste: ['code', 'libelle', 'departement_id', 'type_cours'],
     // Élément constitutif (enseignement supérieur) et code statistique restent en base, sans être saisis ici.
@@ -297,10 +298,10 @@ export const ECRANS = {
   },
   'ressources.maintenance': {
     titre: 'Entretiens', fiche: 'entretien', liste: ['libelle', 'materiel_id', 'salle_id', 'date_prevue', 'periodicite_mois', 'realisee'],
-    aides: { periodicite_mois: 'Pour un entretien qui revient : tous les combien de mois.' },
+    aides: { periodicite_mois: 'Pour un entretien qui revient : tous les combien de mois. Le suivant est créé quand celui-ci est marqué réalisé.' },
     unParmi: [['materiel_id', 'salle_id']],
     enfants: [{ entite: 'ressources.prestation', par: 'maintenance_id', titre: 'Interventions liées' }],
-    actions: [{ libelle: 'Marquer réalisé', info: 'L’entretien est fait.', si: (l) => l.realisee !== 'true', valeurs: () => ({ realisee: 'true' }), annonce: 'Entretien marqué réalisé.' }],
+    actions: [{ libelle: 'Marquer réalisé', info: 'L’entretien est fait.', si: (l) => l.realisee !== 'true', valeurs: () => ({ realisee: 'true' }), annonce: (l) => (l.periodicite_mois ? 'Entretien marqué réalisé. Le suivant est prévu.' : 'Entretien marqué réalisé.') }],
   },
   'ressources.prestation': {
     titre: 'Interventions', fiche: 'intervention', liste: ['date_intervention', 'description', 'materiel_id', 'salle_id', 'prestataire_id', 'cout'],

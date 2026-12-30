@@ -4,13 +4,15 @@ import { type ContexteOrganisation, OrganisationDb } from '../db/organisation-db
 import { type AbsenceSignalee, CourrielsService } from '../mail/courriels.service.js';
 
 /**
- * Adresses à prévenir pour un élève (alias p = sa personne) : lui-même s'il est majeur, sinon les
- * responsables de tous ses foyers. Date de naissance inconnue : traité comme mineur.
+ * Adresses à prévenir pour une personne (alias p) : lui-même s'il est majeur, sinon les
+ * responsables de tous ses foyers. Date de naissance inconnue : un élève est traité comme mineur, les
+ * autres (enseignant, parent) comme majeurs.
  */
 export const DESTINATAIRES = sql`(
   select coalesce(array_agg(distinct r.email), '{}') from personnes.personne r
    where r.email like '%@%' and r.deleted_at is null
-     and case when p.date_naissance <= current_date - interval '18 years' then r.id = p.id
+     and case when p.date_naissance <= current_date - interval '18 years'
+                or (p.date_naissance is null and not exists (select 1 from personnes.eleve el where el.personne_id = p.id and el.deleted_at is null)) then r.id = p.id
               else r.id <> p.id and r.id in (
                 select autre.personne_id from personnes.membre_foyer m
                   join personnes.foyer f on f.id = m.foyer_id and f.deleted_at is null

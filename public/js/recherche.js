@@ -53,6 +53,7 @@ export const SYNONYMES = {
   'cours/pedagogie.cursus': 'parcours diplome certifiant',
   'salles/ressources.salle': 'studio auditorium capacite equipement local securite',
   'materiel/ressources.materiel': 'instrument piano parc stock equipement',
+  'materiel/rappels-materiel': 'rappel echeance alerte prevenir notification delai retard entretien pret location',
   'materiel/ressources.pret': 'louer location emprunter instrument rendre retour retard caution',
   'materiel/ressources.maintenance': 'accord accorder reviser revision',
   'materiel/ressources.prestation': 'reparation reparer panne facture prestataire',

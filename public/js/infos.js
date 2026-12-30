@@ -26,6 +26,7 @@ export const INFOS_ONGLETS = {
   reinscriptions: 'Reconduire les élèves de cette année pour l’année suivante.',
   'pedagogie.cursus': 'Les parcours proposés aux élèves, diplômants ou non.',
   'ressources.materiel': 'Tout le matériel de l’établissement, et la salle où il est rangé.',
+  'rappels-materiel': 'Entretiens, interventions, prêts et locations proches de l’échéance, et quand en être prévenu.',
   'ressources.pret': 'Le matériel et les salles prêtés ou loués, et ce qui est en retard.',
   'ressources.maintenance': 'Les entretiens à faire, comme l’accord des pianos.',
   'ressources.prestation': 'Les réparations et interventions déjà faites.',

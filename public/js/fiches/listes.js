@@ -12,6 +12,7 @@ import { ajoutMaterielSalle } from '../materiel-salle.js';
 import { peut } from '../etat.js';
 import { afficherFichesAbandonnees } from '../fiches-abandonnees.js';
 import { afficherNouvelleInscription } from '../nouvelle-inscription.js';
+import { afficherRappels, bandeauRappels } from '../rappels-materiel.js';
 import { afficherReinscriptions, panneauReinscription } from '../reinscriptions.js';
 import { panneauCalendrier } from '../calendrier.js';
 import { ECRANS, SECTIONS_FICHES } from './ecrans.js';
@@ -54,7 +55,7 @@ function actionsRapides(entite, description, droits, ligne, ctx) {
         bouton.disabled = true;
         try {
           await api('PATCH', `/fiches/${entite}`, { cle: cleDe(description, ligne), valeurs: a.valeurs() });
-          annonce = a.annonce;
+          annonce = typeof a.annonce === 'function' ? a.annonce(ligne) : a.annonce;
           await ctx.rafraichir();
         } catch (erreur) {
           bouton.disabled = false;
@@ -90,7 +91,7 @@ async function detacherFiche(enfant, description, ligne) {
 }
 
 /** Onglets qui ne sont pas une simple liste de fiches (`selon` dans ecrans.js = entité dont ils suivent les droits). */
-const ONGLETS = { reinscriptions: afficherReinscriptions, 'nouvelle-inscription': afficherNouvelleInscription, 'fiches-abandonnees': afficherFichesAbandonnees };
+const ONGLETS = { reinscriptions: afficherReinscriptions, 'nouvelle-inscription': afficherNouvelleInscription, 'fiches-abandonnees': afficherFichesAbandonnees, 'rappels-materiel': afficherRappels };
 
 // --- Écrans ------------------------------------------------------------------------------
 
@@ -153,6 +154,8 @@ async function afficherListe(zone, ctx, entite) {
     etat.decalage = 0;
     ctx.rafraichir();
   });
+  // Simple aide : sans réponse, l'inventaire s'affiche quand même.
+  if (entite === 'ressources.materiel' && ctx.droits.has('ressources.pret')) zone.append(await bandeauRappels().catch(() => ''));
   zone.append(rechercher);
 
   if (entite === 'finance.commune' && droits.inserer) {

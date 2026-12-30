@@ -6,9 +6,13 @@ type Page = 'reinitialiser' | 'confirmer-email' | 'connexion' | 'mot-de-passe-ou
 
 export interface AbsenceSignalee { date: string; heure: string; cours: string }
 
+/** Échéance d'un matériel ou d'une salle (src/materiel/rappels.ts). */
+export interface Echeance { type: 'entretien' | 'intervention' | 'pret' | 'location'; objet: string; detail: string | null; echeance: string; jours: number }
+const TYPES_ECHEANCE = { entretien: 'Entretien', intervention: 'Intervention', pret: 'Prêt', location: 'Location' };
+
 const jourLong = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-/** Tous les e-mails de l'application. Aucun ne contient de mot de passe ; seul celui d'absence parle d'un élève (prénom, cours, heure). */
+/** Tous les e-mails de l'application. Aucun ne contient de mot de passe ; seuls ceux d'absence (prénom, cours, heure) et de prêt (nom de l'emprunteur) parlent d'une personne. */
 @Injectable()
 export class CourrielsService {
   private readonly base: string;
@@ -67,6 +71,28 @@ export class CourrielsService {
       `Bonjour, ${m.prenom} a été noté(e) absent(e) à ${m.etablissement} :`,
       ...m.absences.map((x) => `• ${jourLong.format(new Date(`${x.date}T00:00:00Z`))} à ${x.heure.replace(':', 'h')}, ${x.cours}`),
       `Pour justifier ${pluriel ? 'ces absences' : 'cette absence'} ou signaler une erreur, contactez le secrétariat${contact ? ` ${contact}` : ''}.`,
+    ], undefined, m.email ?? undefined);
+  }
+
+  /** Nouvelles échéances, pour le secrétariat. Au-delà de 30 lignes, le reste se lit dans l'application. */
+  rappelsMateriel(a: string, etablissement: string, echeances: Echeance[]) {
+    const n = echeances.length;
+    const reste = n - 30;
+    return this.envoyer(a, `Matériel : ${n} échéance${n > 1 ? 's' : ''} à suivre`, [
+      `Bonjour, voici les nouvelles échéances du matériel et des salles de ${etablissement} :`,
+      ...echeances.slice(0, 30).map((e) => `• ${TYPES_ECHEANCE[e.type]} — ${e.objet}${e.detail ? `, ${e.detail}` : ''} : ${jourLong.format(new Date(`${e.echeance}T00:00:00Z`))}${e.jours < 0 ? ' (en retard)' : ''}`),
+      ...(reste > 0 ? [`… et ${reste} de plus.`] : []),
+      'Les délais et ces e-mails se règlent dans Matériel › Rappels.',
+    ], { texte: 'Voir les rappels', url: `${this.base}/#materiel/rappels-materiel` });
+  }
+
+  /** Fin de prêt ou de location, avant l'échéance : à l'emprunteur, ou aux responsables d'un élève mineur. */
+  finDePret(a: string, pret: Echeance, m: { etablissement: string; telephone: string | null; email: string | null }) {
+    const quoi = pret.type === 'location' ? 'location' : 'prêt';
+    const contact = [m.telephone && `au ${m.telephone}`, m.email && `à ${m.email}`].filter(Boolean).join(' ou ');
+    return this.envoyer(a, `Fin de ${quoi} : ${pret.objet}`, [
+      `Bonjour, ${quoi === 'prêt' ? 'le prêt' : 'la location'} de « ${pret.objet} »${pret.detail ? ` (${pret.detail})` : ''} se termine le ${jourLong.format(new Date(`${pret.echeance}T00:00:00Z`))}.`,
+      `Merci de prévoir le retour à ${m.etablissement} avant cette date. Pour une question ou une prolongation, contactez le secrétariat${contact ? ` ${contact}` : ''}.`,
     ], undefined, m.email ?? undefined);
   }
 

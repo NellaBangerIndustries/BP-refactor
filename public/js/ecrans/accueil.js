@@ -10,6 +10,7 @@ const TUILES = [
   ['eleves', 'Élèves', 'personnes/personnes.eleve', 'Tous les élèves enregistrés, archivés compris.'],
   ['enseignants', 'Enseignants', 'personnes/personnes.enseignant', 'Tous les enseignants enregistrés.'],
   ['cours', 'Cours cette année', 'cours/pedagogie.cours', 'Les créneaux de l’année scolaire à la date du jour.'],
+  ['rappels', 'Rappels matériel', 'materiel/rappels-materiel', 'Entretiens, interventions, prêts et locations proches de l’échéance ou en retard.', true],
   ['prets', 'Prêts en retard', 'materiel/ressources.pret', 'Matériel ou salles dont la date de retour prévue est passée.', true],
   ['emprunts', 'Emprunts en retard', 'mediatheque/ressources.emprunt_media', 'Partitions, livres ou disques qui auraient dû être rendus.', true],
 ];
