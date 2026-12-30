@@ -9,6 +9,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AccesPolicy } from './auth/acces.policy.js';
 import { AuthModule } from './auth/auth.module.js';
+import { AppelModule } from './appel/appel.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { validerConfiguration } from './configuration.js';
 import { DbModule } from './db/db.module.js';
@@ -68,6 +69,7 @@ export const observeActif = Boolean(appKey && appSecret);
     DossiersModule,
     ElevesModule,
     EspaceModule,
+    AppelModule,
     AuditModule,
     PlanningsModule,
     ProfilModule,

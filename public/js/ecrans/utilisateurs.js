@@ -48,10 +48,10 @@ export async function afficherUtilisateurs(zone, _chemin, rafraichir) {
     ], 'Aucun utilisateur dans cet établissement.', 'Utilisateurs'),
     el('section', { class: 'panneau', 'aria-labelledby': 'titre-nouveau' },
       el('h2', { id: 'titre-nouveau' }, 'Nouvel utilisateur'),
-      el('p', { class: 'aide' }, 'Compte du personnel. La personne reçoit un e-mail pour choisir son mot de passe. L’accès d’un élève se crée depuis sa fiche (Personnes › Élèves).'),
+      el('p', { class: 'aide' }, 'Compte du personnel. La personne reçoit un e-mail pour choisir son mot de passe. L’accès d’un élève ou d’un enseignant se crée depuis sa fiche (Personnes) : c’est ce qui relie le compte à ses cours.'),
       formulaire([
         champ('E-mail', { name: 'email', type: 'email', required: true, autocomplete: 'off' }),
-        liste('Rôle', 'role', roles.map((r) => [r.code, r.libelle])),
+        liste('Rôle', 'role', roles.filter((r) => r.code !== 'enseignant').map((r) => [r.code, r.libelle])),
       ], 'Inviter', async (v) => {
         const { invitation } = await api('POST', '/utilisateurs', { email: v.email, role: v.role });
         if (invitation !== 'envoyee') await avertir('Le compte est créé, mais l’e-mail n’est pas parti. Utilisez « Envoyer un lien » pour réessayer.');

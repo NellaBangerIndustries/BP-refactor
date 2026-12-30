@@ -10,7 +10,7 @@ import { UtilisateursService } from './utilisateurs.service.js';
 
 const nouveauCompte = { email: EmailSchema, motDePasse: NouveauMotDePasseSchema.optional() };
 const CreerUtilisateurSchema = z.object({ ...nouveauCompte, role: z.string().min(1).max(64) }).strict();
-const CreerAccesEleveSchema = z.object({ ...nouveauCompte, personneId: z.uuid() }).strict();
+const CreerAccesSchema = z.object({ ...nouveauCompte, personneId: z.uuid() }).strict();
 const ActifSchema = z.object({ actif: z.boolean() }).strict();
 
 /** Comptes de l'établissement courant. Réservé à la permission « administration ». */
@@ -46,9 +46,16 @@ export class UtilisateursController {
     return this.utilisateurs.compteDePersonne(contexte(compte), personneId);
   }
 
+  /** Crée le compte de l'enseignant, ou ajoute le rôle au compte que cette personne a déjà. */
+  @Permission('administration')
+  @Post('enseignant')
+  creerAccesEnseignant(@CurrentUser() compte: Compte, @Body({ schema: CreerAccesSchema }) body: z.infer<typeof CreerAccesSchema>) {
+    return this.utilisateurs.creerAccesEnseignant(contexte(compte), body, body.personneId);
+  }
+
   @Permission('administration')
   @Post('eleve')
-  creerAccesEleve(@CurrentUser() compte: Compte, @Body({ schema: CreerAccesEleveSchema }) body: z.infer<typeof CreerAccesEleveSchema>) {
+  creerAccesEleve(@CurrentUser() compte: Compte, @Body({ schema: CreerAccesSchema }) body: z.infer<typeof CreerAccesSchema>) {
     return this.utilisateurs.creerAccesEleve(contexte(compte), body, body.personneId);
   }
 

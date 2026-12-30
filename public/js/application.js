@@ -4,6 +4,7 @@ import { api, el, ErreurApi } from './commun.js';
 import { aUnEspace, aUnEtablissement, estPersonnel, estSuperAdmin, etat, peut } from './etat.js';
 import { afficherEspace } from './espace.js';
 import { afficherAccueil } from './ecrans/accueil.js';
+import { afficherAppel } from './ecrans/appel.js';
 import { afficherAudit } from './ecrans/audit.js';
 import { afficherEtablissements } from './ecrans/etablissements.js';
 import { afficherGestion } from './ecrans/gestion.js';
@@ -28,6 +29,7 @@ const SECTIONS = [
   { id: 'espace', groupe: '', titre: 'Mon espace', description: 'Mes cours, mes prochaines séances, mes absences et mes prêts.', visible: aUnEspace, afficher: afficherEspace, etablissement: true },
   { id: 'etablissements', groupe: 'Administration', titre: 'Établissements', description: 'Créer un établissement et choisir celui où travailler.', visible: estSuperAdmin, afficher: afficherEtablissements },
   { id: 'etablissement', groupe: 'Administration', titre: 'Mon établissement', description: 'Sites, années scolaires, communes, listes.', visible: estPersonnel, afficher: fiches('etablissement'), etablissement: true },
+  { id: 'appel', groupe: 'Scolarité', titre: 'Appel', description: 'Noter les présents, les absents et les retards de chaque séance.', visible: () => peut('evaluations.saisir'), afficher: afficherAppel, etablissement: true },
   { id: 'personnes', groupe: 'Scolarité', titre: 'Personnes', description: 'Fiches, foyers, élèves, enseignants, partenaires.', visible: () => peut('personnes.lire'), afficher: fiches('personnes'), etablissement: true },
   { id: 'inscriptions', groupe: 'Scolarité', titre: 'Inscriptions', description: 'Inscriptions, réinscriptions et pièces à demander aux familles.', visible: () => peut('personnes.lire'), afficher: fiches('inscriptions'), etablissement: true },
   { id: 'classes', groupe: 'Scolarité', titre: 'Classes', description: 'Classes (disciplines), départements et cycles.', visible: estPersonnel, afficher: fiches('classes'), etablissement: true },
@@ -46,7 +48,9 @@ const SECTIONS = [
 const GROUPES = ['', 'Scolarité', 'Ressources', 'Administration', 'Mon compte'];
 
 const sectionsVisibles = () => SECTIONS.filter((s) => s.visible());
-const adresse = () => (location.hash.slice(1) || 'accueil').split('/').map(decodeURIComponent);
+/** Un enseignant qui se connecte arrive directement sur ses séances. */
+const parDefaut = () => (peut('evaluations.saisir') && !peut('personnes.lire') ? 'appel' : 'accueil');
+const adresse = () => (location.hash.slice(1) || parDefaut()).split('/').map(decodeURIComponent);
 const versConnexion = () => location.replace('/connexion');
 
 /** Adresse du dernier écran affiché : le focus ne bouge que si on a changé d'écran. */

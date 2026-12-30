@@ -144,6 +144,8 @@ export const ENTITES: Record<string, Entite> = {
     libelle: `coalesce(t.libelle, (select coalesce(c.libelle, cl.libelle) from pedagogie.cours c join pedagogie.classe cl on cl.id = c.classe_id where c.id = t.cours_id), t.type)
               || ' — ' || to_char(t.debut, 'DD/MM/YYYY HH24:MI')`,
     tri: 't.debut desc',
+    // Tenues par l'appel (src/appel).
+    lectureSeule: ['appel_le', 'appel_par'],
   },
   'pedagogie.inscription': {
     lire: PERS_L,

@@ -200,7 +200,7 @@ export const ECRANS = {
       { entite: 'pedagogie.seance', par: 'cours_id', titre: 'Séances' },
     ],
   },
-  'pedagogie.seance': { titre: 'Séances', fiche: 'séance', liste: ['debut', 'fin', 'type', 'libelle', 'cours_id', 'salle_id', 'statut'] },
+  'pedagogie.seance': { titre: 'Séances', fiche: 'séance', liste: ['debut', 'fin', 'type', 'libelle', 'cours_id', 'salle_id', 'statut'], cacher: ['appel_le', 'appel_par'] },
   'pedagogie.inscription': {
     titre: 'Inscriptions', fiche: 'inscription', liste: ['eleve_id', 'annee_scolaire_id', 'statut', 'dossier_complet', 'foyer_id', 'cursus_id', 'date_inscription'],
     aides: { dossier_complet: 'Oui : l’inscription est complétée, l’élève peut être réinscrit pour l’année suivante.' },

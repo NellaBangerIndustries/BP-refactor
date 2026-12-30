@@ -5,13 +5,14 @@
  * démonstration (scripts/seed.ts), pour qu'ils ne divergent jamais.
  *
  * Le secrétariat modifie tout dans son établissement, sauf les comptes, les rôles et le
- * journal d'audit (permission « administration »).
+ * journal d'audit (permission « administration »). L'enseignant fait l'appel de ses propres séances.
  */
 export type PermissionsRole = '*' | { sauf: readonly string[] } | readonly string[];
 
 export const ROLES_PAR_DEFAUT: readonly { code: string; libelle: string; permissions: PermissionsRole }[] = [
   { code: 'administration', libelle: 'Administration', permissions: '*' },
   { code: 'secretariat', libelle: 'Secrétariat', permissions: { sauf: ['administration'] } },
+  { code: 'enseignant', libelle: 'Enseignant', permissions: ['evaluations.saisir'] },
   { code: 'consultation', libelle: 'Consultation', permissions: ['personnes.lire'] },
 ];
 

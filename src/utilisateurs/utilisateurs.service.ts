@@ -11,6 +11,8 @@ interface NouveauCompte {
   motDePasse?: string;
 }
 
+const ROLE_ENSEIGNANT = 'enseignant';
+
 @Injectable()
 export class UtilisateursService {
   constructor(
@@ -49,14 +51,29 @@ export class UtilisateursService {
   }
 
   creerPersonnel(ctx: ContexteOrganisation, compte: NouveauCompte, codeRole: string) {
-    return this.creer(ctx, compte, null, async (tx, id) => {
-      const role = await tx.execute<{ id: string }>(sql`select id from socle.role where code = ${codeRole}`);
-      if (!role.rows[0]) throw new BadRequestException(`Rôle inconnu : ${codeRole}`);
-      await tx.execute(sql`
-        insert into socle.attribution_role (organisation_id, utilisateur_id, role_id)
-        values (${ctx.organisationId}, ${id}, ${role.rows[0].id})`);
-      return [codeRole];
+    return this.creer(ctx, compte, null, (tx, id) => this.attribuer(tx, ctx, id, codeRole));
+  }
+
+  /** Compte lié à la personne : c'est ce lien qui désigne les séances dont elle fait l'appel (src/appel). */
+  async creerAccesEnseignant(ctx: ContexteOrganisation, compte: NouveauCompte, personneId: string) {
+    const existant = await this.orgDb.withOrganisation(ctx, async (tx) => {
+      const enseignant = await tx.execute(sql`select 1 from personnes.enseignant where personne_id = ${personneId} and deleted_at is null`);
+      if (!enseignant.rows[0]) throw new BadRequestException('Cette personne n’a pas de fiche enseignant.');
+      const { rows: [u] } = await tx.execute<{ id: string; email: string }>(sql`
+        select id, email from socle.utilisateur where personne_id = ${personneId} and deleted_at is null`);
+      return u ? { ...u, roles: await this.attribuer(tx, ctx, u.id, ROLE_ENSEIGNANT) } : null;
     });
+    if (existant) return { ...existant, invitation: null };
+    return this.creer(ctx, compte, personneId, (tx, id) => this.attribuer(tx, ctx, id, ROLE_ENSEIGNANT));
+  }
+
+  private async attribuer(tx: Tx, ctx: ContexteOrganisation, utilisateurId: string, codeRole: string): Promise<string[]> {
+    const role = await tx.execute<{ id: string }>(sql`select id from socle.role where code = ${codeRole}`);
+    if (!role.rows[0]) throw new BadRequestException(`Rôle inconnu : ${codeRole}`);
+    await tx.execute(sql`
+      insert into socle.attribution_role (organisation_id, utilisateur_id, role_id)
+      values (${ctx.organisationId}, ${utilisateurId}, ${role.rows[0].id}) on conflict do nothing`);
+    return [codeRole];
   }
 
   /** Compte sans aucun rôle, lié à la personne : il ne voit que ses propres informations (src/espace). */
@@ -71,7 +88,9 @@ export class UtilisateursService {
   async compteDePersonne(ctx: ContexteOrganisation, personneId: string) {
     const { rows } = await this.orgDb.withOrganisation(ctx, (tx) => tx.execute(sql`
       select u.id, u.email, u.actif, u.derniere_connexion, u.mot_de_passe_hash is null as en_attente,
-             exists (select 1 from socle.attribution_role ar where ar.utilisateur_id = u.id) as personnel
+             exists (select 1 from socle.attribution_role ar where ar.utilisateur_id = u.id) as personnel,
+             exists (select 1 from socle.attribution_role ar join socle.role r on r.id = ar.role_id
+                      where ar.utilisateur_id = u.id and r.code = ${ROLE_ENSEIGNANT}) as enseignant
         from socle.utilisateur u
        where u.personne_id = ${personneId} and u.deleted_at is null`));
     return { compte: rows[0] ?? null };

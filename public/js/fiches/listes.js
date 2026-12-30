@@ -4,6 +4,7 @@ import { annoncer, api, el, message, tableau } from '../commun.js';
 import { avertir, confirmer } from '../dialogues.js';
 import { icone } from '../icones.js';
 import { infoColonne, INFOS_ONGLETS } from '../infos.js';
+import { panneauAccesEnseignant } from '../acces-enseignant.js';
 import { panneauAccesEleve } from '../acces-eleve.js';
 import { panneauCoursEleve } from '../cours-eleve.js';
 import { aUnDossier, dossier } from '../dossiers/dossier.js';
@@ -348,9 +349,10 @@ async function afficherFiche(zone, ctx, entite, id) {
     }).catch((erreur) => el('p', { class: 'message erreur' }, erreur.message)));
   }
 
-  // Fiche élève : accès à son espace (affiché seulement pour qui gère les comptes).
-  if (entite === 'personnes.eleve' && ligne.personne_id) {
-    const acces = await panneauAccesEleve(ligne.personne_id, async (texte) => {
+  // Accès de l'élève à son espace, de l'enseignant à l'appel (affichés seulement pour qui gère les comptes).
+  const panneauAcces = { 'personnes.eleve': panneauAccesEleve, 'personnes.enseignant': panneauAccesEnseignant }[entite];
+  if (panneauAcces && ligne.personne_id) {
+    const acces = await panneauAcces(ligne.personne_id, async (texte) => {
       annonce = texte;
       await ctx.rafraichir();
     }).catch(() => null);
