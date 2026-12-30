@@ -3,6 +3,7 @@
 
 import { api, el, tableau } from '../commun.js';
 import { avertir } from '../dialogues.js';
+import { detailTarif } from '../ecrans/tarifs.js';
 import { etat } from '../etat.js';
 import { JOURS, libelleValeur } from '../fiches/valeurs.js';
 import { icone } from '../icones.js';
@@ -113,7 +114,9 @@ function tarif(d) {
     d.tarifs.length
       ? [lignes(d.tarifs.map((t) => [t.libelle, el('span', {}, t.facture === null ? el('span', { class: 'aide' }, 'pas encore facturé') : euros(t.facture), t.force ? el('small', { class: 'aide' }, ` montant forcé : ${t.motif}`) : '')])),
         factures.length ? el('p', { class: 'dossier-total' }, 'Total facturé ', el('strong', {}, euros(factures.reduce((n, t) => n + t.facture, 0)))) : '']
-      : el('p', { class: 'vide' }, 'Aucun tarif attribué cette année.'));
+      : d.selonGrille ? [el('p', { class: 'aide' }, `D’après la grille, tarif ${d.selonGrille.tranche}. Pas encore facturé.`), detailTarif(d.selonGrille)]
+        : el('p', { class: 'vide' }, 'Aucun tarif attribué cette année.'),
+    d.inscription ? el('p', {}, el('a', { href: `#tarifs/eleve/${d.inscription.id}` }, 'Calcul du tarif')) : '');
 }
 
 function compte(c) {

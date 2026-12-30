@@ -129,7 +129,7 @@ export const ECRANS = {
   },
   'finance.commune': { titre: 'Communes', fiche: 'commune', liste: ['nom', 'code_postal', 'code_insee', 'zone_tarif_id'] },
   'finance.zone_tarif': {
-    titre: 'Zones tarifaires', fiche: 'zone tarifaire', liste: ['code', 'libelle'],
+    titre: 'Zones tarifaires', fiche: 'zone tarifaire', liste: ['code', 'libelle', 'hors_territoire'],
     enfants: [{ entite: 'finance.commune', par: 'zone_tarif_id', titre: 'Communes de la zone' }],
   },
   'socle.liste_valeur': { titre: 'Listes de valeurs', fiche: 'valeur', liste: ['type_liste', 'code', 'libelle', 'ordre', 'actif'] },

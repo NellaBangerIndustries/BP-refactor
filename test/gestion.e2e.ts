@@ -43,7 +43,7 @@ describe('Gestion globale (HTTP)', () => {
 
   it('liste toutes les tables métier avec les droits réels de l’API', async () => {
     const tables = (await sa.envoyer('get', '/api/gestion/tables')).body as { schema: string; table: string; inserer: boolean; supprimer: boolean }[];
-    expect(tables).toHaveLength(98);
+    expect(tables).toHaveLength(99);
     expect(tables.some((t) => t.schema === 'authentification')).toBe(false);
     const droit = (nom: string) => tables.find((t) => `${t.schema}.${t.table}` === nom)?.inserer;
     expect(droit('personnes.personne')).toBe(true);

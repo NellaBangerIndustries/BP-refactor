@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { type ContexteOrganisation, OrganisationDb, type Tx } from '../db/organisation-db.service.js';
+import { TarifsService } from '../tarifs/tarifs.service.js';
 import { compteFoyer, type FactureLue } from './compte-foyer.js';
 
 /** Ce que le compte connecté peut voir en plus de la fiche. */
@@ -23,7 +24,7 @@ const OUVERT = sql`(c.date_fin is null or c.date_fin >= least(current_date, a.da
 /** Dossiers administratifs : tout ce que l'équipe doit savoir d'une personne ou d'un foyer, en une lecture. */
 @Injectable()
 export class DossiersService {
-  constructor(private readonly orgDb: OrganisationDb) {}
+  constructor(private readonly orgDb: OrganisationDb, private readonly grille: TarifsService) {}
 
   eleve(ctx: ContexteOrganisation, id: string, droits: Droits, anneeDemandee?: string) {
     return this.orgDb.withOrganisation(ctx, async (tx) => {
@@ -59,6 +60,7 @@ export class DossiersService {
         // Absent (et non vide) quand le compte n'a pas le droit : l'écran ne doit pas dire « rien à payer ».
         ...(droits.facturation ? {
           tarifs: inscription ? await this.tarifs(tx, inscription.id) : [],
+          selonGrille: inscription ? ((await this.grille.pourInscription(tx, inscription.id))?.tarif ?? null) : null,
           foyerPayeur: payeur ? await this.compte(tx, payeur, annee) : null,
         } : {}),
       };

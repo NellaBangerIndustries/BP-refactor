@@ -159,7 +159,7 @@ async function principal() {
 
   // --- Zones, communes, quotient familial -------------------------------------------------------
   const zones: Record<string, string> = {};
-  for (const z of D.ZONES) zones[z.code] = await ins('finance.zone_tarif', { code: z.code, libelle: z.libelle });
+  for (const z of D.ZONES) zones[z.code] = await ins('finance.zone_tarif', { code: z.code, libelle: z.libelle, hors_territoire: z.code === 'EXTERIEUR' });
   const communes = new Map<string, string>();
   for (const c of D.COMMUNES) communes.set(c.insee, await ins('finance.commune', { code_insee: c.insee, code_postal: c.cp, nom: c.nom, zone_tarif_id: zones[c.zone] }));
   const bareme = await ins('finance.bareme_qf', { annee_scolaire_id: annees.courante, libelle: `Barème ${Y}-${Y + 1}` });

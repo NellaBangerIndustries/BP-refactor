@@ -28,6 +28,7 @@ const TRACES = {
   imprimer: 'M7 9V4h10v5M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3M7 14h10v6H7z',
   suivant: 'M9 6l6 6-6 6',
   statistiques: 'M4 4v16h16M8 16v-4M12.5 16V7M17 16v-6',
+  tarifs: 'M17 6.5A7 7 0 1 0 17 17.5M3 10.5h10M3 13.5h9',
   camembert: 'M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z',
   barres: 'M4 4v16M4 7h12M4 12h16M4 17h8',
   tableau: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',

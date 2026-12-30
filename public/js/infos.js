@@ -39,6 +39,7 @@ export const INFOS_COLONNES = {
   quotient_familial: 'Revenus du foyer rapportés à sa taille. Il détermine la tranche de tarif.',
   tranche_qf_id: 'Tranche de tarif qui correspond au quotient familial.',
   zone_tarif_id: 'Groupe de communes qui partagent le même tarif.',
+  hors_territoire: 'Oui : ces communes sont hors de la communauté de communes, la majoration de la grille s’applique.',
   nb_echeances: 'En combien de fois le foyer paie, de 1 à 12.',
   payeur: 'Oui : cette personne paie pour le foyer.',
   destinataire_courrier: 'Oui : cette personne reçoit le courrier du foyer.',

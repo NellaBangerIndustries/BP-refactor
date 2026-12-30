@@ -231,7 +231,7 @@ describe('Appel (HTTP)', () => {
       expect(await absencesDe('Mina')).toHaveLength(2);
       await vieillir(-1);
       expect(await absencesDe('Mina')).toEqual([]);
-      expect((await aValider()).map((a) => [a.eleve, a.destinataires]).sort()).toEqual([['Majeur Majeur', 1], ['Majeur Majeur', 1], ['Mina Mina', 2], ['Mina Mina', 2], ['Panne Panne', 1], ['Sans Sans', 0]]);
+      expect((await aValider()).map((a) => [a.eleve, a.destinataires]).sort((x, y) => String(x).localeCompare(String(y)))).toEqual([['Majeur Majeur', 1], ['Majeur Majeur', 1], ['Mina Mina', 2], ['Mina Mina', 2], ['Panne Panne', 1], ['Sans Sans', 0]]);
     });
 
     it('valider prévient les familles une seule fois, sans mélanger les destinataires', async () => {
@@ -239,9 +239,9 @@ describe('Appel (HTTP)', () => {
       expect((await post({ ids: tout }, nav.anne)).status).toBe(403);
       // Deux personnes valident en même temps : les familles ne reçoivent qu'un message.
       const reponses = await Promise.all([post({ ids: tout }), post({ ids: tout })]);
-      expect(reponses.map((r) => r.body.validees as number).sort()).toEqual([0, 6]);
+      expect(reponses.map((r) => r.body.validees as number).sort((x, y) => String(x).localeCompare(String(y)))).toEqual([0, 6]);
       expect(reponses.find((r) => r.body.validees === 6)!.body).toMatchObject({ prevenus: 2, echecs: ['Panne Panne'], partiels: [], sansAdresse: ['Sans Sans'], reel: true });
-      expect(envoyes.map((e) => [e.a, e.prenom, e.absences.length]).sort()).toEqual([
+      expect(envoyes.map((e) => [e.a, e.prenom, e.absences.length]).sort((x, y) => String(x).localeCompare(String(y)))).toEqual([
         [`Majeur-${suffixe}@eleve.test`, 'Majeur', 1], // majeur : lui seul ; son retard n'est pas signalé
         ['mere@parent.test', 'Mina', 2], ['pere@parent.test', 'Mina', 2],
       ]);

@@ -25,7 +25,7 @@ const MOTS = {
 };
 
 const LIBELLES_COLONNES = {
-  jour_semaine: 'Jour', nb_echeances: 'Nombre d’échéances', type_cours: 'Type de cours', role: 'Rôle dans le foyer',
+  hors_territoire: 'Hors communauté de communes', jour_semaine: 'Jour', nb_echeances: 'Nombre d’échéances', type_cours: 'Type de cours', role: 'Rôle dans le foyer',
   lien_parente: 'Lien de parenté', dominante_classe_id: 'Discipline dominante', etablissement_scolaire_id: 'Établissement scolaire fréquenté',
   responsable_id: 'Responsable (enseignant)', classe_id: 'Discipline', heure_passage: 'Heure de passage',
   cycle_suivant_reussite_id: 'Cycle suivant (réussite)', cycle_suivant_echec_id: 'Cycle suivant (échec)',
