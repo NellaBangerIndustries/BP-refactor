@@ -60,7 +60,7 @@ const VALEURS_COLONNES = {
   },
   etat: {
     neuf: 'Neuf', bon: 'Bon état', usage: 'Usagé', a_reparer: 'À réparer', hors_service: 'Hors service', reforme: 'Réformé',
-    disponible: 'Disponible', abime: 'Abîmé', perdu: 'Perdu', retire: 'Retiré',
+    disponible: 'Bon état', abime: 'Abîmé', perdu: 'Perdu', retire: 'Retiré',
   },
   type: { pret: 'Prêt', location: 'Location' },
   discipline: { musique: 'Musique', danse: 'Danse', theatre: 'Théâtre', autre: 'Autre discipline' },

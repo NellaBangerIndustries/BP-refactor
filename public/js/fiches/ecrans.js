@@ -43,8 +43,32 @@ function situation(champFinPrevue) {
   };
 }
 
+/** Disponibilité d'une notice ou d'un exemplaire, calculée par l'API (`apercu` dans catalogue.ts) : « Emprunté, retour prévu le… ». */
+const DISPONIBILITE = {
+  titre: 'Disponibilité', info: INFOS_SITUATION.disponibilite,
+  rendu: (l) => {
+    const [etat, ...precision] = (l.__apercu ?? '—').split(', ');
+    const classe = etat === 'Disponible' ? 'badge' : etat === 'Emprunté' ? 'badge inactif' : 'badge neutre';
+    return el('span', { class: 'disponibilite' }, el('span', { class: classe }, etat), precision.length ? el('small', { class: 'aide' }, precision.join(', ')) : '');
+  },
+  tri: 'disponibilite', valeurTri: (l) => l.__apercu,
+};
+
+const dateFr = (d) => d.split('-').reverse().join('/');
+/** Fenêtre montrée avant d'enregistrer un retour : emprunt de la médiathèque, prêt ou location de matériel ou de salle. */
+const confirmerRetour = (l, date) => {
+  const objet = l.exemplaire_id__libelle ?? l.materiel_id__libelle ?? l.salle_id__libelle;
+  const sorti = `${l.type === 'location' ? 'loué' : 'emprunté'}${l.salle_id ? 'e' : ''}`;
+  return {
+    texte: `Confirmer le retour${objet ? ` de « ${objet} »` : ''}, ${sorti} par ${l.emprunteur_id__libelle ?? 'cette personne'} ? Date de retour : ${dateFr(date)}.`,
+    action: 'Confirmer le retour',
+  };
+};
+/** Retour saisi dans la fiche : même confirmation que le bouton. */
+const avertirRetour = (v, ligne) => (ligne && !ligne.date_retour && v.date_retour ? confirmerRetour(ligne, v.date_retour) : null);
+
 /** Action en un clic : enregistrer le retour d'un prêt ou d'un emprunt (aujourd'hui). */
-const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la date d’aujourd’hui.', si: (l) => !l.date_retour, valeurs: () => ({ date_retour: aujourdhui() }), annonce: 'Retour enregistré.' };
+const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la date d’aujourd’hui.', si: (l) => !l.date_retour, valeurs: () => ({ date_retour: aujourdhui() }), confirmation: (l) => confirmerRetour(l, aujourdhui()), annonce: 'Retour enregistré.' };
 
 /**
  * Par entité : titre de l'onglet, nom d'une fiche, colonnes de la liste, sous-listes
@@ -63,7 +87,8 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - creation : onglet qui remplace le bouton « Nouvelle fiche », pour qui peut l'ouvrir ;
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
- *  - avertir : reçoit les valeurs à enregistrer, renvoie un avertissement à confirmer (ou null).
+ *  - confirmation (dans actions) : fonction(ligne) → { texte, action }, fenêtre montrée avant l'action ;
+ *  - avertir : reçoit les valeurs à enregistrer et la fiche modifiée, renvoie un avertissement à confirmer, { texte, action } ou null.
  *  - codeDepuis : champ dont le code d'une nouvelle fiche est déduit pendant la saisie (codes.js) ; il est placé avant le code ;
  *  - choixInitial : valeur déjà choisie dans une nouvelle fiche, à la place de celle de la base.
  */
@@ -293,6 +318,7 @@ export const ECRANS = {
     },
     cacher: ['facture_id'],
     unParmi: [['materiel_id', 'salle_id']],
+    avertir: avertirRetour,
     calculees: [{ titre: 'Situation', info: INFOS_SITUATION.colonne, rendu: situation('date_fin_prevue'), tri: 'situation', valeurTri: rangSituation('date_fin_prevue') }],
     actions: [RETOUR],
   },
@@ -311,6 +337,7 @@ export const ECRANS = {
 
   'ressources.notice_media': {
     titre: 'Catalogue', fiche: 'notice', liste: ['titre', 'type', 'cote', 'editeur', 'annee_edition', 'formation'],
+    calculees: [DISPONIBILITE],
     aides: { cote: 'Emplacement en rayon.', formation: 'Instrumentation : piano seul, quatuor à cordes…' },
     enfants: [
       { entite: 'ressources.exemplaire', par: 'notice_media_id', titre: 'Exemplaires' },
@@ -319,12 +346,16 @@ export const ECRANS = {
   },
   'ressources.exemplaire': {
     titre: 'Exemplaires', fiche: 'exemplaire', liste: ['notice_media_id', 'code_barres', 'site_id', 'etat', 'empruntable'],
-    aides: { empruntable: 'Non : consultation sur place seulement.', etat: 'Perdu ou retiré : l’exemplaire ne peut plus être emprunté.' },
+    aides: { empruntable: 'Non : consultation sur place seulement.', etat: 'Perdu ou retiré : l’exemplaire ne peut plus être emprunté. La disponibilité, elle, suit les emprunts.' },
+    libelles: { etat: 'État physique' },
+    calculees: [DISPONIBILITE],
     enfants: [{ entite: 'ressources.emprunt_media', par: 'exemplaire_id', titre: 'Emprunts' }],
   },
   'ressources.emprunt_media': {
     titre: 'Emprunts', fiche: 'emprunt', liste: ['exemplaire_id', 'emprunteur_id', 'date_emprunt', 'date_retour_prevue', 'date_retour', 'relances'],
     libelles: { emprunteur_id: 'Emprunteur' },
+    aides: { exemplaire_id: 'Seuls les exemplaires disponibles sont proposés.' },
+    avertir: avertirRetour,
     calculees: [{ titre: 'Situation', info: INFOS_SITUATION.colonne, rendu: situation('date_retour_prevue'), tri: 'situation', valeurTri: rangSituation('date_retour_prevue') }],
     actions: [RETOUR],
   },

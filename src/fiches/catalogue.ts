@@ -30,6 +30,8 @@ export interface Entite {
    * Ex. la catégorie d'un matériel n'est choisie que parmi la liste « categorie_materiel ».
    */
   filtresOptions?: Record<string, string>;
+  /** Comme filtresOptions, mais pour les choix proposés seulement : à l'écriture, la base refuse avec un message précis. */
+  propositions?: Record<string, string>;
 }
 
 const nomPersonne = (colonne: string) =>
@@ -72,6 +74,34 @@ const MEDIA = 'mediatheque.gerer';
 /** Libellé d'un objet prêté : le matériel ou la salle. */
 const objetPrete = `coalesce((select m.libelle from ressources.materiel m where m.id = t.materiel_id),
                             'Salle ' || (select s.nom from ressources.salle s where s.id = t.salle_id))`;
+
+/**
+ * Disponibilité à la médiathèque, déduite des emprunts non rendus : jamais saisie, donc toujours juste.
+ * Elle ne dit pas qui a emprunté : tout le personnel peut la lire. Texte « état, précision ».
+ */
+const disponibiliteExemplaire = `case
+  when exists (select 1 from ressources.notice_media n where n.id = t.notice_media_id and n.deleted_at is not null) then 'Retiré du catalogue'
+  when t.etat = 'perdu' then 'Perdu'
+  when t.etat = 'retire' then 'Retiré'
+  else coalesce(
+    (select 'Emprunté, ' || case when em.date_retour_prevue < current_date then 'en retard depuis le ' else 'retour prévu le ' end || to_char(em.date_retour_prevue, 'DD/MM/YYYY')
+       from ressources.emprunt_media em where em.exemplaire_id = t.id and em.date_retour is null),
+    case when t.empruntable then 'Disponible' else 'Sur place' end) end`;
+const disponibiliteNotice = `(select case
+    when count(x.id) = 0 then 'Aucun exemplaire'
+    when count(*) filter (where x.etat not in ('perdu', 'retire')) = 0 then 'Indisponible, perdu ou retiré'
+    when count(*) filter (where x.etat not in ('perdu', 'retire') and x.empruntable and em.id is null) > 0 then
+      'Disponible, ' || count(*) filter (where x.etat not in ('perdu', 'retire') and x.empruntable and em.id is null)
+        || ' sur ' || count(*) filter (where x.etat not in ('perdu', 'retire'))
+    when count(em.id) filter (where x.etat not in ('perdu', 'retire')) > 0 then
+      'Emprunté, ' || coalesce('retour prévu le ' || to_char(min(em.date_retour_prevue) filter (where x.etat not in ('perdu', 'retire') and em.date_retour_prevue >= current_date), 'DD/MM/YYYY'), 'en retard')
+    else 'Sur place' end
+  from ressources.exemplaire x left join ressources.emprunt_media em on em.exemplaire_id = x.id and em.date_retour is null
+ where x.notice_media_id = t.id)`;
+/** Exemplaires (alias t) qui peuvent sortir maintenant. */
+const exemplaireLibre = `t.empruntable and t.etat not in ('perdu', 'retire')
+  and not exists (select 1 from ressources.emprunt_media em where em.exemplaire_id = t.id and em.date_retour is null)
+  and exists (select 1 from ressources.notice_media n where n.id = t.notice_media_id and n.deleted_at is null)`;
 
 export const ENTITES: Record<string, Entite> = {
   // --- Établissement ---------------------------------------------------------
@@ -209,7 +239,7 @@ export const ENTITES: Record<string, Entite> = {
     ecrire: MEDIA,
     libelle: "t.nom || coalesce(' ' || t.prenom, '') || coalesce(' (' || t.dates || ')', '')",
   },
-  'ressources.notice_media': { lire: null, ecrire: MEDIA, libelle: "t.titre || coalesce(' — ' || t.cote, '')" },
+  'ressources.notice_media': { lire: null, ecrire: MEDIA, libelle: "t.titre || coalesce(' — ' || t.cote, '')", apercu: disponibiliteNotice },
   'ressources.notice_artiste': {
     lire: null,
     ecrire: MEDIA,
@@ -219,6 +249,7 @@ export const ENTITES: Record<string, Entite> = {
     lire: null,
     ecrire: MEDIA,
     libelle: "(select n.titre from ressources.notice_media n where n.id = t.notice_media_id) || coalesce(' [' || t.code_barres || ']', '')",
+    apercu: disponibiliteExemplaire,
   },
   // Les emprunts disent qui a quoi : réservés à qui gère la médiathèque.
   'ressources.emprunt_media': {
@@ -227,6 +258,7 @@ export const ENTITES: Record<string, Entite> = {
     libelle: `(select n.titre from ressources.exemplaire e join ressources.notice_media n on n.id = e.notice_media_id where e.id = t.exemplaire_id)
               || ' — ' || ${nomPersonne('t.emprunteur_id')}`,
     tri: '(t.date_retour is not null), t.date_retour_prevue',
+    propositions: { exemplaire_id: exemplaireLibre },
   },
 };
 

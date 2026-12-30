@@ -166,8 +166,7 @@ export class FichesService {
     const conditions: SQL[] = [];
     if (this.aColonne(dRef, 'deleted_at')) conditions.push(sql`t.deleted_at is null`);
     // Restriction propre à cette colonne (catalogue.ts, jamais la requête), ex. une seule liste de valeurs.
-    const filtre = e.filtresOptions?.[colonne];
-    if (filtre) conditions.push(sql`(${sql.raw(filtre)})`);
+    for (const filtre of [e.filtresOptions?.[colonne], e.propositions?.[colonne]]) if (filtre) conditions.push(sql`(${sql.raw(filtre)})`);
     if (recherche) conditions.push(contientLesMots(sql`(${sql.raw(ref.recherche ?? ref.libelle)})`, recherche));
     const where = conditions.length ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
     const { rows } = await tx.execute<{ id: string; libelle: string | null }>(sql`

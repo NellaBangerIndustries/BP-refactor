@@ -45,6 +45,7 @@ export const MESSAGES_CONTRAINTES: Record<string, string> = {
 
   // Doublons
   emprunt_en_cours_uq: 'Cet exemplaire est déjà emprunté : enregistrez d’abord son retour.',
+  emprunt_sans_chevauchement: 'Chevauchement : cet exemplaire était déjà emprunté à ces dates.',
   materiel_code_barres_uq: 'Ce code-barres est déjà utilisé par un autre matériel.',
   materiel_inventaire_uq: 'Ce numéro d’inventaire est déjà utilisé par un autre matériel.',
   exemplaire_code_barres_uq: 'Ce code-barres est déjà utilisé par un autre exemplaire.',

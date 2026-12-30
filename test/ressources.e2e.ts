@@ -153,6 +153,52 @@ describe('Matériel, salles, médiathèque (HTTP)', () => {
     expect(journal.some((e) => e.schema_table === 'ressources.emprunt_media')).toBe(true);
   });
 
+  it('affiche la disponibilité d’après les emprunts et refuse les emprunts incohérents', async () => {
+    const jour = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + n * 86_400_000));
+    const fr = (d: string) => d.split('-').reverse().join('/');
+    const modifier = (entite: string, id: string, valeurs: object) => sa.envoyer('patch', `/api/fiches/${entite}`, { cle: { id }, valeurs });
+    const dispo = async (entite: string, id: string) => (await lire(entite, `?filtre=id&valeur=${id}`)).lignes[0].__apercu;
+    const proposes = async () => ((await sa.envoyer('get', '/api/fiches/ressources.emprunt_media/options/exemplaire_id?recherche=Requiem')).body.options as { id: string }[]).map((o) => o.id);
+    const emprunter = (exemplaire_id: string, plus: object = {}) => envoyer('ressources.emprunt_media', { exemplaire_id, emprunteur_id: personne, date_retour_prevue: jour(20), ...plus });
+
+    const notice = await creer('ressources.notice_media', { type: 'partition', titre: 'Requiem' });
+    expect(await dispo('ressources.notice_media', notice)).toBe('Aucun exemplaire');
+    const [a, b] = [await creer('ressources.exemplaire', { notice_media_id: notice }), await creer('ressources.exemplaire', { notice_media_id: notice })];
+    const surPlace = await creer('ressources.exemplaire', { notice_media_id: notice, empruntable: 'false' });
+    const perdu = await creer('ressources.exemplaire', { notice_media_id: notice, etat: 'perdu' });
+    expect(await dispo('ressources.exemplaire', a)).toBe('Disponible');
+    expect(await dispo('ressources.exemplaire', surPlace)).toBe('Sur place');
+    expect(await dispo('ressources.exemplaire', perdu)).toBe('Perdu');
+    expect(await dispo('ressources.notice_media', notice)).toBe('Disponible, 2 sur 3');
+    expect((await proposes()).sort()).toEqual([a, b].sort());
+
+    const empruntA = (await emprunter(a, { date_emprunt: jour(-30), date_retour_prevue: jour(-2) })).body.cle.id as string;
+    expect(await dispo('ressources.exemplaire', a)).toBe(`Emprunté, en retard depuis le ${fr(jour(-2))}`);
+    expect(await dispo('ressources.notice_media', notice)).toBe('Disponible, 1 sur 3');
+    expect(await proposes()).toEqual([b]);
+    const empruntB = (await emprunter(b)).body.cle.id as string;
+    expect(await dispo('ressources.notice_media', notice)).toBe(`Emprunté, retour prévu le ${fr(jour(20))}`);
+    expect(await proposes()).toEqual([]);
+
+    // Pendant l'emprunt : ni retrait, ni suppression de la notice.
+    expect((await modifier('ressources.exemplaire', a, { etat: 'retire' })).body.message).toMatch(/enregistrez d'abord son retour/);
+    const suppression = await sa.envoyer('delete', '/api/fiches/ressources.notice_media', { cle: { id: notice } });
+    expect(suppression.status).toBe(400);
+    expect(suppression.body.message).toMatch(/« Requiem » est emprunté/);
+
+    // Dates impossibles.
+    expect((await modifier('ressources.emprunt_media', empruntB, { date_retour: jour(3) })).body.message).toMatch(/retour ne peut pas être dans le futur/);
+    expect((await emprunter(perdu)).status).toBe(400);
+    expect((await modifier('ressources.emprunt_media', empruntA, { date_retour: jour(-5) })).status).toBe(200);
+    expect(await dispo('ressources.exemplaire', a)).toBe('Disponible');
+    expect((await emprunter(a, { date_emprunt: jour(2) })).body.message).toMatch(/emprunt ne peut pas être dans le futur/);
+    const chevauchement = await emprunter(a, { date_emprunt: jour(-10), date_retour: jour(-1) });
+    expect(chevauchement.status).toBe(409);
+    expect(chevauchement.body.message).toBe('Chevauchement : cet exemplaire était déjà emprunté à ces dates.');
+    // Rendu et réemprunté le même jour.
+    expect((await emprunter(a, { date_emprunt: jour(-5) })).status).toBe(201);
+  });
+
   it('réserve prêts et emprunts aux rôles qui gèrent le matériel ou la médiathèque', async () => {
     // Consultation : seulement personnes.lire (le secrétariat, lui, a désormais tous les droits sauf l'administration).
     const userEmail = `consultation-ressources-${randomUUID()}@test.fr`;

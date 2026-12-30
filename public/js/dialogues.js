@@ -21,7 +21,7 @@ function ouvrir(texte, boutons) {
 }
 
 /** Vrai si la personne confirme. « Annuler » a le focus : Entrée par réflexe ne supprime rien. */
-export const confirmer = (texte, action = 'Confirmer') =>
-  ouvrir(texte, [{ texte: 'Annuler', valeur: 'non', classe: 'secondaire', focus: true }, { texte: action, valeur: 'oui', classe: 'danger' }]);
+export const confirmer = (texte, action = 'Confirmer', classe = 'danger') =>
+  ouvrir(texte, [{ texte: 'Annuler', valeur: 'non', classe: 'secondaire', focus: true }, { texte: action, valeur: 'oui', classe }]);
 
 export const avertir = (texte) => ouvrir(texte, [{ texte: 'Fermer', valeur: 'non', focus: true }]);

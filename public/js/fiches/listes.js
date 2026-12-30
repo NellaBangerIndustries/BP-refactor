@@ -52,6 +52,10 @@ function actionsRapides(entite, description, droits, ligne, ctx) {
     .map((a) => {
       const bouton = el('button', { type: 'button', class: 'secondaire', 'data-info': a.info }, a.libelle, pour(ligne));
       bouton.addEventListener('click', async () => {
+        if (a.confirmation) {
+          const { texte, action } = a.confirmation(ligne);
+          if (!(await confirmer(texte, action, 'accent'))) return;
+        }
         bouton.disabled = true;
         try {
           await api('PATCH', `/fiches/${entite}`, { cle: cleDe(description, ligne), valeurs: a.valeurs() });

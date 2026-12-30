@@ -71,5 +71,6 @@ export const INFOS_SITUATION = {
   rendu: 'Le retour est enregistré.',
   retard: 'La date de retour prévue est passée et rien n’est revenu.',
   enCours: 'Sorti, dans les délais.',
+  disponibilite: 'D’après les emprunts en cours. Sur place : à consulter ici, ne s’emprunte pas.',
   colonne: 'En cours : sorti, dans les délais. En retard : la date de retour prévue est passée. Rendu : le retour est enregistré.',
 };

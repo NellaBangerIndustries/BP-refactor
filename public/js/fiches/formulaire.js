@@ -320,8 +320,11 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
     bouton.disabled = true;
     bouton.setAttribute('aria-busy', 'true');
     try {
-      const avertissement = await ecran.avertir?.(valeurs);
-      if (avertissement && !(await confirmer(`${avertissement} Enregistrer quand même ?`, 'Enregistrer quand même'))) {
+      const avertissement = await ecran.avertir?.(valeurs, ligne);
+      const accord = !avertissement || (avertissement.texte
+        ? await confirmer(avertissement.texte, avertissement.action, 'accent')
+        : await confirmer(`${avertissement} Enregistrer quand même ?`, 'Enregistrer quand même'));
+      if (!accord) {
         bouton.disabled = false;
         bouton.removeAttribute('aria-busy');
         return;

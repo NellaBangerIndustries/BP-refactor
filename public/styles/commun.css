@@ -22,6 +22,7 @@
   .champ-annee { max-width: 16rem; margin-bottom: 1rem; }
   .panneau .tableau + .formulaire { margin-top: 1.25rem; }
   .tableau + .panneau { margin-top: 1.25rem; }
+  .disponibilite { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
   .badge { white-space: nowrap; overflow-wrap: normal; }
   /* Infobulles (js/infobulles.js). Pas de « display » ici : c'est « popover » qui la montre et la cache. */
   .infobulle {
