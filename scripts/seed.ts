@@ -610,11 +610,11 @@ async function principal() {
       if (tirage < 0.035) {
         const justifiee = proba(0.6);
         await ins('suivi.absence', {
-          inscription_cours_id: ic.id, seance_id: s.id, justifiee, motif_id: justifiee ? choisir(Object.values(motifs)) : null,
+          inscription_cours_id: ic.id, seance_id: s.id, validee_le: instant(s.jour, 21 * 60).toISOString(), justifiee, motif_id: justifiee ? choisir(Object.values(motifs)) : null,
           saisie_par: utilSecretariat, notifiee_le: justifiee ? null : instant(s.jour, 21 * 60).toISOString(),
         });
       } else if (tirage < 0.05) {
-        await ins('suivi.absence', { inscription_cours_id: ic.id, seance_id: s.id, justifiee: true, retard_minutes: choisir([5, 10, 15]), saisie_par: utilSecretariat });
+        await ins('suivi.absence', { inscription_cours_id: ic.id, seance_id: s.id, validee_le: instant(s.jour, 21 * 60).toISOString(), justifiee: true, retard_minutes: choisir([5, 10, 15]), saisie_par: utilSecretariat });
       }
     }
   }

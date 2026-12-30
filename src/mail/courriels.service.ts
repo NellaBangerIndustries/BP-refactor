@@ -4,15 +4,22 @@ import { html, Mailer } from '@nestjs/mail';
 
 type Page = 'reinitialiser' | 'confirmer-email' | 'connexion' | 'mot-de-passe-oublie';
 
-/** Tous les e-mails de l'application. Aucun ne contient de mot de passe ni de donnée d'élève. */
+export interface AbsenceSignalee { date: string; heure: string; cours: string }
+
+const jourLong = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** Tous les e-mails de l'application. Aucun ne contient de mot de passe ; seul celui d'absence parle d'un élève (prénom, cours, heure). */
 @Injectable()
 export class CourrielsService {
   private readonly base: string;
+  /** Faux sans SMTP_URL : les messages sont des fichiers, personne ne les reçoit. */
+  readonly reel: boolean;
 
   constructor(
     private readonly mailer: Mailer,
     config: ConfigService,
   ) {
+    this.reel = Boolean(config.get<string>('SMTP_URL'));
     this.base = (config.get<string>('APP_URL') || `http://localhost:${config.get('PORT') ?? 3000}`).replace(/\/+$/, '');
   }
 
@@ -52,14 +59,26 @@ export class CourrielsService {
     ]);
   }
 
+  /** Absences validées par le secrétariat. Jamais de motif : il peut être médical. */
+  absences(a: string, m: { prenom: string; absences: AbsenceSignalee[]; etablissement: string; telephone: string | null; email: string | null }) {
+    const contact = [m.telephone && `au ${m.telephone}`, m.email && `à ${m.email}`].filter(Boolean).join(' ou ');
+    const pluriel = m.absences.length > 1;
+    return this.envoyer(a, `${pluriel ? 'Absences' : 'Absence'} de ${m.prenom}`, [
+      `Bonjour, ${m.prenom} a été noté(e) absent(e) à ${m.etablissement} :`,
+      ...m.absences.map((x) => `• ${jourLong.format(new Date(`${x.date}T00:00:00Z`))} à ${x.heure.replace(':', 'h')}, ${x.cours}`),
+      `Pour justifier ${pluriel ? 'ces absences' : 'cette absence'} ou signaler une erreur, contactez le secrétariat${contact ? ` ${contact}` : ''}.`,
+    ], undefined, m.email ?? undefined);
+  }
+
   /** Le jeton est après le # : ni les journaux du serveur ni l'en-tête Referer ne le voient. */
   private lien(page: Page, jeton: string) {
     return `${this.base}/${page}#jeton=${jeton}`;
   }
 
-  private envoyer(to: string, subject: string, paragraphes: string[], action?: { texte: string; url: string }) {
+  private envoyer(to: string, subject: string, paragraphes: string[], action?: { texte: string; url: string }, replyTo?: string) {
     return this.mailer.send({
       to,
+      ...(replyTo ? { replyTo } : {}),
       subject,
       html: html`<!DOCTYPE html>
 <html lang="fr"><body style="margin:0;padding:24px;background:#f4f5f7;font-family:Arial,sans-serif;color:#1b2333;line-height:1.5">

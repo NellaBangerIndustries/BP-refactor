@@ -218,6 +218,8 @@
   .appel-pied p { margin: 0; font-weight: 600; }
   .appel-pied button { min-height: 2.875rem; }
   .appel-resultat:not(:empty) { margin-top: 1rem; }
+  .appel-tout { margin-bottom: 1rem; }
+  .appel-suivi p:empty { display: none; }
   .appel-filtres { display: flex; flex-wrap: wrap; gap: 1rem; }
   .appel-suivi li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; margin: 0; padding: 0.9rem 1.1rem; }
   .appel-suivi p { margin: 0.2rem 0 0; }

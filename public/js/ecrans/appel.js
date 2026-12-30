@@ -2,7 +2,7 @@
 // Adresses : #appel, #appel/seance/<id>, #appel/absences, #appel/annee
 
 import { annoncer, api, el, message } from '../commun.js';
-import { confirmer } from '../dialogues.js';
+import { avertir, confirmer } from '../dialogues.js';
 import { peut } from '../etat.js';
 import { pour } from '../formulaires.js';
 import { icone } from '../icones.js';
@@ -100,7 +100,7 @@ async function afficherSeance(zone, id) {
       el('input', { type: 'radio', class: 'visuellement-cache', name: e.id, value: valeur, checked: e.etat === valeur, disabled: e.verrouille }), el('span', {}, texte));
     const groupe = el('div', { class: 'segments' }, choix('present', 'Présent'), choix('absent', 'Absent'), choix('retard', 'Retard'));
     const noeud = el('li', {}, el('fieldset', {},
-      el('legend', {}, el('strong', {}, `${e.prenom} ${e.nom}`), e.passage ? el('span', { class: 'aide' }, ` ${e.passage}`) : '', e.verrouille ? el('span', { class: 'aide' }, ' absence justifiée par le secrétariat') : ''),
+      el('legend', {}, el('strong', {}, `${e.prenom} ${e.nom}`), e.passage ? el('span', { class: 'aide' }, ` ${e.passage}`) : '', e.verrouille ? el('span', { class: 'aide' }, ' validé par le secrétariat') : ''),
       el('div', { class: 'appel-choix' }, groupe, zoneMinutes)));
     const etat = () => groupe.querySelector('input:checked').value;
     return { e, noeud, etat, minutes, zoneMinutes };
@@ -140,16 +140,34 @@ async function afficherSeance(zone, id) {
 
 // --- Suivi des absences (secrétariat) -----------------------------------------------------
 
-const filtres = { du: '', au: '', justifiee: 'false' };
+const filtres = { du: '', au: '', etat: 'a_valider' };
+/** Envoyées par demande : au-delà, on clique une seconde fois. */
+const MAX_VALIDATION = 100;
 
 async function afficherAbsences(zone) {
   const contenu = el('div');
+  const resultat = el('div');
   const du = el('input', { type: 'date', onchange: (e) => { filtres.du = e.target.value; charger(); } });
   const au = el('input', { type: 'date', onchange: (e) => { filtres.au = e.target.value; charger(); } });
   zone.append(el('div', { class: 'panneau appel-filtres' },
-    el('label', {}, 'Afficher', el('select', { onchange: (e) => { filtres.justifiee = e.target.value; charger(); } },
-      [['false', 'À justifier'], ['true', 'Justifiées'], ['', 'Toutes']].map(([v, t]) => el('option', { value: v, selected: v === filtres.justifiee }, t)))),
-    el('label', {}, 'Du', du), el('label', {}, 'Au', au)), contenu);
+    el('label', {}, 'Afficher', el('select', { onchange: (e) => { filtres.etat = e.target.value; resultat.replaceChildren(); charger(); } },
+      [['a_valider', 'À valider'], ['non_justifiees', 'Validées, non justifiées'], ['justifiees', 'Justifiées'], ['', 'Toutes']].map(([v, t]) => el('option', { value: v, selected: v === filtres.etat }, t)))),
+    el('label', {}, 'Du', du), el('label', {}, 'Au', au)), resultat, contenu);
+
+  /** Valide, puis dit exactement ce qui est parti : personne ne doit croire à tort une famille prévenue. */
+  const valider = async (ids, renvoyer = false) => {
+    const r = await api('POST', '/appel/absences/valider', { ids, renvoyer });
+    const phrases = [
+      r.validees && `${compter(r.validees, 'absence')} ou retard${s(r.validees)} validé${s(r.validees)}.`,
+      r.prevenus && (r.reel ? `E-mail envoyé à la famille de ${compter(r.prevenus, 'élève')}.` : `Aucun e-mail n’est parti : aucun serveur d’envoi n’est configuré. ${compter(r.prevenus, 'famille')} à prévenir plus tard.`),
+      r.echecs.length && `L’e-mail n’est pas parti pour : ${r.echecs.join(', ')}. Réessayez avec « Renvoyer l’e-mail ».`,
+      r.partiels.length && `Un seul des responsables a pu être prévenu pour : ${r.partiels.join(', ')}. Appelez l’autre.`,
+      r.sansAdresse.length && `Pas d’adresse e-mail, à appeler : ${r.sansAdresse.join(', ')}.`,
+    ].filter(Boolean);
+    await charger();
+    message(resultat, phrases.join(' ') || 'Déjà traité par quelqu’un d’autre.', r.echecs.length || r.partiels.length || (r.prevenus && !r.reel) ? 'erreur' : 'succes');
+    resultat.scrollIntoView({ block: 'nearest' });
+  };
 
   let demande = 0;
   async function charger() {
@@ -161,7 +179,8 @@ async function afficherAbsences(zone) {
       au.value = d.au;
       contenu.replaceChildren(
         el('p', { class: 'aide', role: 'status' }, d.total ? `${d.total} absence${s(d.total)} ou retard${s(d.total)}.${d.total > d.absences.length ? ` Les ${d.absences.length} plus récents sont affichés : réduisez la période.` : ''}` : 'Rien sur cette période.'),
-        el('ul', { class: 'appel-suivi' }, d.absences.map((a) => ligneAbsence(a, d.motifs, charger))),
+        toutValider(d.absences, valider),
+        el('ul', { class: 'appel-suivi' }, d.absences.map((a) => ligneAbsence(a, d.motifs, charger, valider))),
         d.motifs.length ? '' : el('p', { class: 'aide' }, 'Pour choisir un motif, ajoutez des valeurs de type « motif_absence » dans ', el('a', { href: '#etablissement/socle.liste_valeur' }, 'Listes de valeurs'), '.'));
     } catch (erreur) {
       if (numero === demande) message(contenu, erreur.message);
@@ -170,7 +189,26 @@ async function afficherAbsences(zone) {
   await charger();
 }
 
-function ligneAbsence(a, motifs, apres) {
+/** Un seul geste pour la journée, avec le nombre de familles qui vont recevoir un message. */
+function toutValider(absences, valider) {
+  const lot = absences.filter((a) => !a.validee).slice(0, MAX_VALIDATION);
+  if (lot.length < 2) return '';
+  const eleves = new Set(lot.filter((a) => !a.retard && !a.justifiee && a.destinataires).map((a) => a.eleve_id)).size;
+  const bouton = el('button', { type: 'button', class: 'accent' }, `Tout valider (${lot.length})`);
+  bouton.addEventListener('click', async () => {
+    if (!(await confirmer(eleves ? `Valider ces ${lot.length} lignes ? La famille de ${compter(eleves, 'élève')} recevra un e-mail tout de suite.` : `Valider ces ${lot.length} lignes ? Aucun e-mail ne partira.`, 'Valider'))) return;
+    bouton.disabled = true;
+    try {
+      await valider(lot.map((a) => a.id));
+    } catch (erreur) {
+      bouton.disabled = false;
+      await avertir(erreur.message);
+    }
+  });
+  return el('div', { class: 'actions appel-tout' }, bouton);
+}
+
+function ligneAbsence(a, motifs, apres, valider) {
   const motif = motifs.length || a.motif_id
     ? el('select', { 'aria-label': `Motif, ${a.eleve}` }, el('option', { value: '' }, 'Motif non précisé'),
         [...motifs, ...(a.motif_id && !motifs.some((m) => m.id === a.motif_id) ? [{ id: a.motif_id, libelle: a.motif }] : [])].map((m) => el('option', { value: m.id, selected: m.id === a.motif_id }, m.libelle)))
@@ -189,14 +227,28 @@ function ligneAbsence(a, motifs, apres) {
       message(zoneMessage, erreur.message);
     }
   };
+  const envoyer = (renvoyer) => async () => {
+    boutons.forEach((b) => { b.disabled = true; });
+    try {
+      await valider([a.id], renvoyer);
+    } catch (erreur) {
+      boutons.forEach((b) => { b.disabled = false; });
+      message(zoneMessage, erreur.message);
+    }
+  };
+  const previent = !a.retard && a.destinataires > 0;
+  if (!a.validee) boutons.push(el('button', { type: 'button', onclick: envoyer(false), 'data-info': a.retard ? 'Un retard ne donne pas lieu à un e-mail.' : previent ? 'La famille reçoit un e-mail tout de suite.' : 'Aucune adresse e-mail pour cette famille : à appeler.' }, previent ? 'Valider et prévenir' : 'Valider', pour(a.eleve)));
+  else if (previent && !a.justifiee && !a.prevenue_le) boutons.push(el('button', { type: 'button', class: 'secondaire', onclick: envoyer(true) }, 'Renvoyer l’e-mail', pour(a.eleve)));
   boutons.push(...(a.justifiee
     ? [el('button', { type: 'button', class: 'secondaire', onclick: enregistrer(true, 'modifications enregistrées.') }, 'Enregistrer', pour(a.eleve)),
       el('button', { type: 'button', class: 'secondaire', onclick: enregistrer(false, 'à justifier de nouveau.') }, 'Annuler la justification', pour(a.eleve))]
-    : [el('button', { type: 'button', onclick: enregistrer(true, 'justifié.') }, 'Justifier', pour(a.eleve))]));
+    : [el('button', { type: 'button', class: 'secondaire', 'data-info': 'La famille a donné une raison. Aucun e-mail ne part.', onclick: enregistrer(true, 'justifié.') }, 'Justifier', pour(a.eleve))]));
   return el('li', { class: 'panneau' },
     el('div', {}, el('a', { href: `#personnes/personnes.eleve/${a.eleve_id}` }, el('strong', {}, a.eleve)), ' ',
       a.retard ? el('span', { class: 'badge neutre' }, `Retard ${a.retard} min`) : el('span', { class: 'badge inactif' }, 'Absence'),
-      el('p', { class: 'aide' }, `${enClair(a.date)}, ${a.heure} · ${a.cours}`)),
+      el('p', { class: 'aide' }, `${enClair(a.date)}, ${a.heure} · ${a.cours}`),
+      a.retard || a.justifiee ? '' : el('p', { class: 'aide' }, a.prevenue_le ? `Famille prévenue le ${a.prevenue_le.split('-').reverse().join('/')}`
+        : !a.destinataires ? 'Pas d’adresse e-mail : à appeler' : a.validee ? 'Famille pas encore prévenue' : '')),
     el('div', { class: 'appel-justifier' }, motif ?? '', commentaire, boutons), zoneMessage);
 }
 

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type SQL, sql } from 'drizzle-orm';
 import { type ContexteOrganisation, OrganisationDb, type Tx } from '../db/organisation-db.service.js';
+import { DESTINATAIRES } from './validation-absences.service.js';
 
 /** Qui fait l'appel. */
 export interface Auteur {
@@ -15,6 +16,12 @@ export interface Ligne {
   /** Minutes de retard ; null = absent. */
   retard: number | null;
 }
+
+const ETATS = {
+  a_valider: sql`and ab.validee_le is null`,
+  non_justifiees: sql`and ab.validee_le is not null and not ab.justifiee`,
+  justifiees: sql`and ab.justifiee`,
+};
 
 /** Un appel oublié est rappelé pendant ce nombre de jours. */
 const JOURS_RAPPEL = 14;
@@ -68,7 +75,7 @@ export class AppelService {
       if (recues.size !== lignes.length) throw new BadRequestException('Un élève figure deux fois dans l’appel.');
       if (lignes.some((l) => !connus.has(l.inscriptionCoursId))) throw new ConflictException('La liste des élèves a changé. Rechargez la page et refaites l’appel.');
 
-      // Une absence déjà justifiée par le secrétariat n'est plus modifiable par l'enseignant.
+      // Une absence déjà validée ou justifiée par le secrétariat n'est plus modifiable par l'enseignant.
       const presents = eleves.filter((e) => !recues.has(e.id) && e.etat !== 'present' && !e.verrouille).map((e) => e.id);
       if (presents.length) {
         await tx.execute(sql`delete from suivi.absence where seance_id = ${id} and inscription_cours_id in (${sql.join(presents.map((x) => sql`${x}::uuid`), sql`, `)})`);
@@ -89,13 +96,14 @@ export class AppelService {
   }
 
   /** Absences et retards à suivre par le secrétariat, les plus récents d'abord. */
-  absences(ctx: ContexteOrganisation, f: { du?: string; au?: string; justifiee?: boolean }) {
+  absences(ctx: ContexteOrganisation, f: { du?: string; au?: string; etat?: keyof typeof ETATS }) {
     return this.orgDb.withOrganisation(ctx, async (tx) => {
       const { rows: [bornes] } = await tx.execute<{ du: string; au: string }>(sql`
         select coalesce(${f.du ?? null}::date, current_date - 30)::text as du, coalesce(${f.au ?? null}::date, current_date)::text as au`);
       const { rows } = await tx.execute<{ total: number } & Record<string, unknown>>(sql`
         select ab.id, s.debut::date::text as date, to_char(s.debut, 'HH24:MI') as heure, ${NOM_COURS} as cours, e.id as eleve_id,
                trim(concat_ws(' ', p.nom, p.prenom)) as eleve, ab.retard_minutes as retard, ab.justifiee, ab.motif_id, ab.commentaire,
+               ab.validee_le is not null as validee, ab.notifiee_le::date::text as prevenue_le, cardinality(${DESTINATAIRES}) as destinataires,
                m.libelle as motif, count(*) over ()::int as total
           from suivi.absence ab join pedagogie.seance s on s.id = ab.seance_id
           join pedagogie.inscription_cours ic on ic.id = ab.inscription_cours_id join pedagogie.inscription i on i.id = ic.inscription_id
@@ -103,7 +111,7 @@ export class AppelService {
           join pedagogie.cours c on c.id = ic.cours_id join pedagogie.classe cl on cl.id = c.classe_id
           left join socle.liste_valeur m on m.id = ab.motif_id
          where s.debut >= ${bornes.du}::date and s.debut < ${bornes.au}::date + 1
-           ${f.justifiee === undefined ? sql`` : sql`and ab.justifiee = ${f.justifiee}`}
+           ${f.etat ? ETATS[f.etat] : sql``}
          order by s.debut desc, eleve limit 300`);
       const { rows: motifs } = await tx.execute(sql`
         select id, libelle from socle.liste_valeur where type_liste = 'motif_absence' and actif order by ordre, libelle`);
@@ -111,13 +119,16 @@ export class AppelService {
     });
   }
 
-  justifier(ctx: ContexteOrganisation, id: string, v: { justifiee: boolean; motifId: string | null; commentaire: string | null }) {
+  /** Justifier vaut validation, sans e-mail : la famille s'est déjà manifestée. */
+  justifier(ctx: ContexteOrganisation, auteurId: string | null, id: string, v: { justifiee: boolean; motifId: string | null; commentaire: string | null }) {
     return this.orgDb.withOrganisation(ctx, async (tx) => {
       if (v.motifId && !(await tx.execute(sql`select 1 from socle.liste_valeur where id = ${v.motifId} and type_liste = 'motif_absence'`)).rows.length) {
         throw new BadRequestException('Motif d’absence inconnu.');
       }
       const { rowCount } = await tx.execute(sql`
-        update suivi.absence set justifiee = ${v.justifiee}, motif_id = ${v.motifId}, commentaire = ${v.commentaire} where id = ${id}`);
+        update suivi.absence set justifiee = ${v.justifiee}, motif_id = ${v.motifId}, commentaire = ${v.commentaire},
+               validee_par = case when validee_le is null and ${v.justifiee}::boolean then ${auteurId}::uuid else validee_par end,
+               validee_le = case when ${v.justifiee}::boolean then coalesce(validee_le, now()) else validee_le end where id = ${id}`);
       if (!rowCount) throw new NotFoundException('Absence introuvable : l’appel a peut-être été corrigé.');
     });
   }
@@ -148,7 +159,7 @@ export class AppelService {
     const { rows } = await tx.execute<{ id: string; etat: 'present' | 'absent' | 'retard'; verrouille: boolean } & Record<string, unknown>>(sql`
       select ic.id, p.nom, p.prenom, to_char(ic.heure_passage, 'HH24:MI') as passage, ab.retard_minutes as retard,
              case when ab.id is null then 'present' when ab.retard_minutes is null then 'absent' else 'retard' end as etat,
-             coalesce(ab.justifiee, false) and not ${auteur.toutes}::boolean as verrouille
+             coalesce(ab.justifiee or ab.validee_le is not null, false) and not ${auteur.toutes}::boolean as verrouille
         from pedagogie.seance s join pedagogie.inscription_cours ic on ic.cours_id = s.cours_id
         join pedagogie.inscription i on i.id = ic.inscription_id join personnes.eleve e on e.id = i.eleve_id
         join personnes.personne p on p.id = e.personne_id

@@ -121,6 +121,8 @@ export class EspaceService {
         join pedagogie.classe cl on cl.id = c.classe_id
         left join socle.liste_valeur m on m.id = a.motif_id
        where ic.inscription_id = ${inscriptionId}
+         -- Le lendemain de l'appel, pour laisser corriger une erreur, ou dès que le secrétariat a validé.
+         and (a.validee_le is not null or a.justifiee or a.created_at::date < current_date)
        order by s.debut desc
        limit 200`);
     return rows;

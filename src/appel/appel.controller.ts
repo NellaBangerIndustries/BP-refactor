@@ -6,15 +6,17 @@ import { aLaPermission, type Compte } from '../auth/compte.js';
 import { IdSchema } from '../commun/schemas.js';
 import { AppelService, type Auteur, exigerSecretariat } from './appel.service.js';
 import { SeancesAnneeService } from './seances-annee.service.js';
+import { ValidationAbsencesService } from './validation-absences.service.js';
 
 const Jour = z.iso.date();
 const ValiderSchema = z.object({
   absences: z.array(z.object({ inscriptionCoursId: z.uuid(), retard: z.number().int().min(1).max(600).nullable() }).strict()).max(500),
 }).strict();
-const FiltreSchema = z.object({ du: Jour.optional(), au: Jour.optional(), justifiee: z.enum(['true', 'false']).optional() }).strict();
+const FiltreSchema = z.object({ du: Jour.optional(), au: Jour.optional(), etat: z.enum(['a_valider', 'non_justifiees', 'justifiees']).optional() }).strict();
 const JustifierSchema = z.object({
   justifiee: z.boolean(), motifId: z.uuid().nullable(), commentaire: z.string().trim().max(500).transform((t) => t || null).nullable(),
 }).strict();
+const ValiderAbsencesSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100), renvoyer: z.boolean().default(false) }).strict();
 const DemandeSchema = z.object({ annee: z.uuid(), depuis: Jour, remplacer: z.boolean().default(false) }).strict();
 
 const auteur = (compte: Compte): Auteur => ({
@@ -32,6 +34,7 @@ export class AppelController {
   constructor(
     private readonly appel: AppelService,
     private readonly annee: SeancesAnneeService,
+    private readonly validation: ValidationAbsencesService,
   ) {}
 
   @Permission('evaluations.saisir')
@@ -57,7 +60,7 @@ export class AppelController {
   @Get('absences')
   absences(@CurrentUser() compte: Compte, @Query({ schema: FiltreSchema }) f: z.infer<typeof FiltreSchema>) {
     exigerSecretariat(auteur(compte).toutes);
-    return this.appel.absences(contexte(compte), { ...f, justifiee: f.justifiee === undefined ? undefined : f.justifiee === 'true' });
+    return this.appel.absences(contexte(compte), f);
   }
 
   @Permission('evaluations.saisir')
@@ -65,7 +68,17 @@ export class AppelController {
   @HttpCode(204)
   justifier(@CurrentUser() compte: Compte, @Param('id', { schema: IdSchema }) id: string, @Body({ schema: JustifierSchema }) body: z.infer<typeof JustifierSchema>): Promise<void> {
     exigerSecretariat(auteur(compte).toutes);
-    return this.appel.justifier(contexte(compte), id, body);
+    return this.appel.justifier(contexte(compte), auteur(compte).utilisateurId, id, body);
+  }
+
+  /** Valide des absences et prévient les familles par e-mail. */
+  @Permission('evaluations.saisir')
+  @Post('absences/valider')
+  @HttpCode(200)
+  validerAbsences(@CurrentUser() compte: Compte, @Body({ schema: ValiderAbsencesSchema }) body: z.infer<typeof ValiderAbsencesSchema>) {
+    const { toutes, utilisateurId } = auteur(compte);
+    exigerSecretariat(toutes);
+    return this.validation.valider(contexte(compte), utilisateurId, [...new Set(body.ids)], body.renvoyer);
   }
 
   @Permission('plannings.gerer')
