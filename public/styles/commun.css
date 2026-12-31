@@ -71,6 +71,21 @@
   .serie-3 { --couleur: var(--serie-3); } .serie-4 { --couleur: var(--serie-4); } .serie-5 { --couleur: var(--serie-5); }
   .serie-6 { --couleur: var(--serie-6); } .serie-7 { --couleur: var(--serie-7); } .serie-8 { --couleur: var(--serie-8); }
 
+  /* Rubriques repliables d'une fiche (js/repli.js) : toute la ligne du titre ouvre et ferme. */
+  .panneau.repli { padding-block: 0; margin-bottom: 0.75rem; }
+  .panneau.repli[open] { padding-bottom: 1.25rem; }
+  .repli > summary, .groupe-champs > summary { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; cursor: pointer; list-style: none; }
+  .repli > summary::-webkit-details-marker, .groupe-champs > summary::-webkit-details-marker { display: none; }
+  .repli > summary::before, .groupe-champs > summary::before {
+    content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin-inline: 0.15rem 0.1rem;
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg);
+  }
+  .repli[open] > summary::before, .groupe-champs[open] > summary::before { transform: rotate(45deg); }
+  .repli > summary h3, .groupe-champs > summary h3 { margin: 0; font-size: 1rem; }
+  summary .resume { color: var(--discret); font-size: 0.875rem; }
+  .groupe-champs { border-block: 1px solid var(--bord); }
+  .groupe-champs[open] { padding-bottom: 1.25rem; }
+
   .stat-reglages { display: grid; gap: 1.25rem; }
   .stat-reglages fieldset, .stat-vues { padding: 0; border: 0; }
   .stat-criteres legend { padding: 0; margin-bottom: 0.6rem; }

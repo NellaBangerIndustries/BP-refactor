@@ -14,6 +14,7 @@ import { afficherFichesAbandonnees } from '../fiches-abandonnees.js';
 import { afficherNouvelleInscription } from '../nouvelle-inscription.js';
 import { afficherRappels, bandeauRappels } from '../rappels-materiel.js';
 import { afficherReinscriptions, panneauReinscription } from '../reinscriptions.js';
+import { prochainesDabord, repli } from '../repli.js';
 import { panneauCalendrier } from '../calendrier.js';
 import { ECRANS, SECTIONS_FICHES } from './ecrans.js';
 import { ajouterAnnuler, cleDe, formulaireFiche, ouvrable, pour, rechercheCommune, saisissable } from './formulaire.js';
@@ -381,7 +382,10 @@ async function afficherFiche(zone, ctx, entite, id) {
 
   const enfants = (ecran.enfants ?? []).filter((e) => ctx.droits.has(e.entite));
   const panneaux = enfants.map((enfant) => {
-    const panneau = el('section', { class: 'panneau', 'aria-label': enfant.titre }, el('h3', {}, enfant.titre), el('p', { class: 'chargement' }, 'Chargement…'));
+    const chargement = el('p', { class: 'chargement' }, 'Chargement…');
+    const panneau = ecran.replie
+      ? repli(`${id}|${enfant.entite}`, enfant.titre, '…', { class: 'panneau repli' }, chargement)
+      : el('section', { class: 'panneau', 'aria-label': enfant.titre }, el('h3', {}, enfant.titre), chargement);
     zone.append(panneau);
     return { enfant, panneau };
   });
@@ -391,16 +395,35 @@ async function afficherFiche(zone, ctx, entite, id) {
 /** Formulaires d'ajout particuliers d'une sous-liste (`ajout` dans ecrans.js). */
 const AJOUTS = { 'materiel-salle': ajoutMaterielSalle };
 
+/** Lignes montrées au départ dans un menu déroulant. */
+const LIGNES_REPLI = 10;
+
+/** Toutes les fiches liées : l'API en renvoie 200 au plus à la fois. */
+async function fichesLiees(enfant, idParent) {
+  const page = (decalage) => api('GET', `/fiches/${enfant.entite}?filtre=${enfant.par}&valeur=${encodeURIComponent(idParent)}&limite=200&decalage=${decalage}`);
+  const reponse = await page(0);
+  while (reponse.lignes.length < reponse.total) {
+    const { lignes } = await page(reponse.lignes.length);
+    if (!lignes.length) break;
+    reponse.lignes.push(...lignes);
+  }
+  return reponse;
+}
+
 /** Sous-liste d'une fiche : fiches liées, ouverture, suppression et ajout avec le lien déjà rempli. */
 async function remplirSousListe(panneau, ctx, enfant, idParent) {
   const titre = panneau.firstChild;
+  const replie = panneau.matches('details');
   let reponse;
   try {
-    reponse = await api('GET', `/fiches/${enfant.entite}?filtre=${enfant.par}&valeur=${encodeURIComponent(idParent)}&limite=200`);
+    reponse = await fichesLiees(enfant, idParent);
   } catch (erreur) {
+    if (replie) titre.lastChild.textContent = 'non chargé';
     return panneau.replaceChildren(titre, el('p', { class: 'message erreur' }, erreur.message));
   }
-  const { description, droits, lignes } = reponse;
+  const { description, droits } = reponse;
+  const lignes = enfant.prochaines ? prochainesDabord(reponse.lignes, (l) => dateDepuisPg(l[enfant.prochaines])) : reponse.lignes;
+  if (replie) titre.lastChild.textContent = lignes.length || 'aucun';
   const ecran = ECRANS[enfant.entite];
   const formulaire = el('div');
   const ajout = droits.inserer && !(enfant.unique && lignes.length)
@@ -421,7 +444,7 @@ async function remplirSousListe(panneau, ctx, enfant, idParent) {
   panneau.replaceChildren(
     titre,
     tableau(lignes, [
-      ...colonnesListe(enfant.entite, description, [enfant.par, ...(enfant.cacher ?? []), ...(ecran.discrets ?? [])]),
+      ...colonnesListe(enfant.entite, description, [enfant.par, ...(enfant.cacher ?? []), ...(enfant.discrets ?? []), ...(ecran.discrets ?? [])]),
       {
         titre: '',
         rendu: (l) => el('div', { class: 'actions' },
@@ -433,7 +456,7 @@ async function remplirSousListe(panneau, ctx, enfant, idParent) {
               } }, 'Retirer', pour(l))
             : ''),
       },
-    ], 'Aucune pour l’instant.', enfant.titre, { memoire: `${enfant.entite}|${enfant.par}` }),
+    ], 'Aucune pour l’instant.', enfant.titre, { memoire: `${enfant.entite}|${enfant.par}`, visibles: replie ? LIGNES_REPLI : undefined }),
     ajout,
     formulaire,
   );

@@ -123,6 +123,8 @@ export function depuisChamp(c, saisie) {
 export function affichage(c, ligne, entite) {
   const v = ligne[c.nom];
   if (v === null || v === undefined) return ECRANS[entite]?.vides?.[c.nom] ?? '—';
+  // « Claviers [categorie_materiel] » : le nom de la liste n'apprend rien dans un tableau.
+  if (c.reference === 'socle.liste_valeur') return ligne[`${c.nom}__libelle`]?.replace(/ \[[^\]]*\]$/, '') ?? '(fiche non visible)';
   if (c.reference || c.referenceMultiple) return ligne[`${c.nom}__libelle`] ?? '(fiche non visible)';
   if (c.valeursPermises) return libelleValeur(c.nom, v);
   if (c.nom === 'jour_semaine') return JOURS[Number(v) - 1] ?? v;

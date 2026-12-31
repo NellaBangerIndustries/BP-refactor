@@ -85,6 +85,9 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - sansListe : fiche sans onglet ni liste ;
  *  - permissions : droits nécessaires en plus, pour un onglet qui n'est pas une liste ;
  *  - creation : onglet qui remplace le bouton « Nouvelle fiche », pour qui peut l'ouvrir ;
+ *  - replie : sous-listes en menus déroulants, fermés au départ, avec leur nombre de fiches ;
+ *  - groupes : champs moins courants du formulaire, rangés dans un menu déroulant, { titre, champs } ;
+ *  - dans enfants : discrets (colonnes en moins dans cette sous-liste), prochaines (date : les prochaines d'abord) ;
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
  *  - confirmation (dans actions) : fonction(ligne) → { texte, action }, fenêtre montrée avant l'action ;
@@ -138,6 +141,8 @@ export const ECRANS = {
       espace_attente_securise: 'Espace d’attente sécurisé', nombre_extincteurs: 'Nombre d’extincteurs',
       date_controle_securite: 'Dernière vérification de sécurité', consignes_securite: 'Consignes de sécurité',
     },
+    replie: true,
+    groupes: [{ titre: 'Sécurité et accessibilité', champs: ['nombre_sorties', 'accessible_pmr', 'espace_attente_securise', 'nombre_extincteurs', 'date_controle_securite', 'consignes_securite'] }],
     vides: { accessible_pmr: 'Non renseigné', espace_attente_securise: 'Non renseigné' },
     aides: {
       capacite: 'Nombre maximal de personnes présentes en même temps dans la salle.',
@@ -149,8 +154,8 @@ export const ECRANS = {
       louable: 'Peut être louée à un tiers.',
     },
     enfants: [
-      { entite: 'ressources.materiel', par: 'salle_id', titre: 'Matériel de la salle', ajout: 'materiel-salle', detacher: 'Il reste dans la section Matériel, sans salle.' },
-      { entite: 'pedagogie.seance', par: 'salle_id', titre: 'Planning : séances dans cette salle' },
+      { entite: 'ressources.materiel', par: 'salle_id', titre: 'Matériel de la salle', ajout: 'materiel-salle', discrets: ['empruntable', 'louable'], detacher: 'Il reste dans la section Matériel, sans salle.' },
+      { entite: 'pedagogie.seance', par: 'salle_id', titre: 'Planning : séances dans cette salle', prochaines: 'debut' },
       { entite: 'pedagogie.cours', par: 'salle_id', titre: 'Cours réguliers dans cette salle' },
       { entite: 'ressources.pret', par: 'salle_id', titre: 'Prêts et locations', cacher: ['materiel_id'] },
       { entite: 'ressources.maintenance', par: 'salle_id', titre: 'Entretiens', cacher: ['materiel_id'] },

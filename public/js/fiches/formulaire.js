@@ -6,6 +6,7 @@ import { avertir, confirmer } from '../dialogues.js';
 import { peut } from '../etat.js';
 import { icone } from '../icones.js';
 import { infoColonne } from '../infos.js';
+import { repli } from '../repli.js';
 import { champChoixMultiple } from './choix-multiple.js';
 import { suivreLibelle } from './codes.js';
 import { champHoraires } from './horaires.js';
@@ -235,11 +236,21 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
       aide ? el('small', { class: 'aide', id: `${cible.id}-aide` }, aide) : '');
   };
 
+  /** Champs moins courants, dans un menu déroulant ; son titre dit combien sont remplis. */
+  const groupes = (ecran.groupes ?? []).map((g) => ({ titre: g.titre, champs: colonnes.filter((c) => g.champs.includes(c.nom)) })).filter((g) => g.champs.length);
+  const range = (c) => groupes.some((g) => g.champs.includes(c));
+  const menu = (g) => {
+    const remplis = g.champs.filter((c) => ligne?.[c.nom] != null).length;
+    return repli(`${entite}|${ligne?.id ?? 'nouvelle'}|${g.titre}`, g.titre, nouvelle ? 'facultatif' : `${remplis} sur ${g.champs.length} renseigné${remplis > 1 ? 's' : ''}`,
+      { class: 'groupe-champs pleine' }, el('div', { class: 'formulaire grille' }, g.champs.map(champ)));
+  };
+
   const form = el('form', { class: 'formulaire grille', novalidate: true },
     aDesObligatoires ? el('p', { class: 'legende-requis' }, 'Les champs marqués ', el('span', { class: 'requis' }, '*'), ' sont obligatoires.') : '',
     // Les blocs d'horaires à la suite, après les champs simples.
-    colonnes.filter((c) => !ecran.horaires?.includes(c.nom)).map(champ),
+    colonnes.filter((c) => !ecran.horaires?.includes(c.nom) && !range(c)).map(champ),
     colonnes.filter((c) => ecran.horaires?.includes(c.nom)).map(champ),
+    groupes.map(menu),
     zoneMessage,
     permis
       ? el('div', { class: 'actions pleine' }, el('button', { type: 'submit' }, nouvelle ? 'Créer' : 'Enregistrer les modifications'))
@@ -271,6 +282,8 @@ export function formulaireFiche(entite, description, droits, ligne, fixes, apres
   const signaler = (noms, texte) => {
     for (const n of noms) champVisible(n)?.setAttribute?.('aria-invalid', 'true');
     message(zoneMessage, texte);
+    const ferme = champVisible(noms[0])?.closest?.('details');
+    if (ferme) ferme.open = true;
     champVisible(noms[0])?.focus?.();
   };
   form.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));

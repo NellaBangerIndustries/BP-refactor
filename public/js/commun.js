@@ -115,6 +115,8 @@ export function focaliserTri(cle) {
  *    `options.tri` = { cle, sens } décrit l'ordre actuel ;
  *  - sinon, tri dans le navigateur sur `valeurTri(ligne)` (ou la valeur brute `ligne[cle]`),
  *    mémorisé sous `options.memoire` (ou la légende).
+ *
+ * `options.visibles` : nombre de lignes montrées au départ, les autres derrière un bouton.
  */
 export function tableau(lignes, colonnes, vide = 'Aucune donnée.', legende, options = {}) {
   if (!lignes.length) return el('p', { class: 'vide' }, vide);
@@ -123,6 +125,17 @@ export function tableau(lignes, colonnes, vide = 'Aucune donnée.', legende, opt
   let etat = serveur ? (options.tri ?? null) : (trisMemorises.get(memoire) ?? null);
   const entetes = el('tr');
   const corps = el('tbody');
+  let visibles = options.visibles ?? Infinity;
+  const pied = lignes.length > visibles
+    ? el('tfoot', {}, el('tr', {}, el('td', { colspan: colonnes.length },
+        el('button', { type: 'button', class: 'secondaire', onclick: () => {
+          const premiere = corps.rows[visibles];
+          visibles = Infinity;
+          for (const r of corps.rows) r.hidden = false;
+          pied.remove();
+          premiere.querySelector('a, button')?.focus(); // le bouton cliqué a disparu
+        } }, `Afficher les ${lignes.length - visibles} suivantes`))))
+    : '';
 
   const valeur = (c, ligne) => {
     if (c.valeurTri) return c.valeurTri(ligne);
@@ -153,7 +166,7 @@ export function tableau(lignes, colonnes, vide = 'Aucune donnée.', legende, opt
       });
     }
     entetes.replaceChildren(...colonnes.map(enTete));
-    corps.replaceChildren(...ordre.map((ligne) => el('tr', {}, colonnes.map((c) => el('td', {}, c.rendu ? c.rendu(ligne) : lisible(ligne[c.cle]))))));
+    corps.replaceChildren(...ordre.map((ligne, i) => el('tr', { hidden: i >= visibles }, colonnes.map((c) => el('td', {}, c.rendu ? c.rendu(ligne) : lisible(ligne[c.cle]))))));
   };
   // Un clic trie en ordre croissant ; un second clic sur la même colonne inverse l'ordre.
   const trier = (c) => {
@@ -181,7 +194,8 @@ export function tableau(lignes, colonnes, vide = 'Aucune donnée.', legende, opt
     el('table', {},
       legende ? el('caption', { class: 'visuellement-cache' }, legende) : '',
       el('thead', {}, entetes),
-      corps),
+      corps,
+      pied),
   );
 }
 
