@@ -725,11 +725,12 @@ async function principal() {
   // Entretiens et interventions.
   for (const pianoId of pianos) {
     const fait = await ins('ressources.maintenance', { materiel_id: pianoId, libelle: 'Accord annuel', periodicite_mois: 12, date_prevue: `${Y}-10-15`, realisee: d(`${Y}-10-15`) <= AUJ });
-    if (d(`${Y}-10-15`) <= AUJ) await ins('ressources.prestation', { maintenance_id: fait, materiel_id: pianoId, prestataire_id: accordeur.id, date_intervention: `${Y}-10-1${entier(5, 9)}`, description: 'Accord et réglage de la mécanique', cout: 110 });
+    const passage = `${Y}-10-1${entier(5, 9)}`;
+    if (d(`${Y}-10-15`) <= AUJ) await ins('ressources.prestation', { maintenance_id: fait, materiel_id: pianoId, prestataire_id: accordeur.id, date_intervention: passage, date_realisation: d(passage) <= AUJ ? passage : null, description: 'Accord et réglage de la mécanique', cout: 110 });
     await ins('ressources.maintenance', { materiel_id: pianoId, libelle: 'Accord annuel', periodicite_mois: 12, date_prevue: `${Y + 1}-10-15` });
   }
   await ins('ressources.maintenance', { materiel_id: enPanne, libelle: 'Recollage de la table et changement de chevalet', date_prevue: iso(plus(AUJ, 20)) });
-  await ins('ressources.prestation', { materiel_id: enPanne, prestataire_id: luthier.id, date_intervention: iso(plus(AUJ, -10)), description: 'Diagnostic : fissure de la table', cout: 45 });
+  await ins('ressources.prestation', { materiel_id: enPanne, prestataire_id: luthier.id, date_intervention: iso(plus(AUJ, -10)), date_realisation: iso(plus(AUJ, -10)), description: 'Diagnostic : fissure de la table', cout: 45 });
   await ins('ressources.maintenance', { salle_id: auditorium, libelle: 'Vérification du système de sonorisation', periodicite_mois: 6, date_prevue: `${Y + 1}-01-20` });
   // Prêt de la salle polyvalente à un partenaire (réservable) et location de l'auditorium (louable).
   const chef = ensemble.personnes[0];

@@ -103,6 +103,23 @@ const exemplaireLibre = `t.empruntable and t.etat not in ('perdu', 'retire')
   and not exists (select 1 from ressources.emprunt_media em where em.exemplaire_id = t.id and em.date_retour is null)
   and exists (select 1 from ressources.notice_media n where n.id = t.notice_media_id and n.deleted_at is null)`;
 
+/** Où en est un matériel aujourd'hui, d'après ses prêts et ses interventions non terminés. Ne dit pas qui l'a. */
+const disponibiliteMateriel = `coalesce(
+  (select case p.type when 'location' then 'Loué, ' else 'Prêté, ' end
+          || case when p.date_fin_prevue < current_date then 'en retard depuis le ' else 'retour prévu le ' end || to_char(p.date_fin_prevue, 'DD/MM/YYYY')
+     from ressources.pret p where p.materiel_id = t.id and p.date_retour is null and p.date_debut <= current_date
+    order by p.date_debut limit 1),
+  (select 'En intervention, depuis le ' || to_char(i.date_intervention, 'DD/MM/YYYY')
+     from ressources.prestation i where i.materiel_id = t.id and i.date_realisation is null and i.date_intervention <= current_date
+    order by i.date_intervention limit 1),
+  case t.etat when 'a_reparer' then 'Indisponible, à réparer' when 'hors_service' then 'Indisponible, hors service' when 'reforme' then 'Indisponible, réformé' end,
+  case when t.empruntable or t.louable then 'Disponible' else 'Sur place' end
+    || coalesce((select ', ' || x.quoi || to_char(x.jour, 'DD/MM/YYYY') from (
+         select 'réservé à partir du ' as quoi, p.date_debut as jour from ressources.pret p where p.materiel_id = t.id and p.date_retour is null
+         union all
+         select 'intervention le ', i.date_intervention from ressources.prestation i where i.materiel_id = t.id and i.date_realisation is null
+       ) x order by x.jour limit 1), ''))`;
+
 export const ENTITES: Record<string, Entite> = {
   // --- Établissement ---------------------------------------------------------
   'socle.organisation': { lire: null, ecrire: PARAM, libelle: 't.nom', creation: false, suppression: false, lectureSeule: ['profil_id'] },
@@ -212,6 +229,7 @@ export const ENTITES: Record<string, Entite> = {
     ecrire: MATERIEL,
     libelle: "t.libelle || coalesce(' (n° ' || t.numero_inventaire || ')', '')",
     filtresOptions: { categorie_id: "t.type_liste = 'categorie_materiel' and t.actif" },
+    apercu: disponibiliteMateriel,
   },
   'ressources.maintenance': {
     lire: null,
@@ -223,7 +241,7 @@ export const ENTITES: Record<string, Entite> = {
     lire: null,
     ecrire: MATERIEL,
     libelle: "left(t.description, 60) || ' — ' || to_char(t.date_intervention, 'DD/MM/YYYY')",
-    tri: 't.date_intervention desc',
+    tri: '(t.date_realisation is not null), t.date_intervention desc',
   },
   // Les prêts disent qui a quoi : réservés à qui gère le matériel.
   'ressources.pret': {
@@ -231,6 +249,8 @@ export const ENTITES: Record<string, Entite> = {
     ecrire: MATERIEL,
     libelle: `${objetPrete} || ' — ' || ${nomPersonne('t.emprunteur_id')}`,
     tri: '(t.date_retour is not null), t.date_debut desc',
+    // Un matériel déjà sorti reste proposé : il se réserve pour plus tard. La base refuse les dates prises.
+    propositions: { materiel_id: "(t.empruntable or t.louable) and t.etat not in ('a_reparer', 'hors_service', 'reforme')" },
   },
 
   // --- Médiathèque ---------------------------------------------------------------

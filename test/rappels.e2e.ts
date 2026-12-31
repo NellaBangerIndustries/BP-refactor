@@ -65,7 +65,8 @@ describe('Rappels du matériel (HTTP)', () => {
     await creer('ressources.maintenance', { materiel_id: ids.jete, libelle: 'Vis', date_prevue: d.proche });
     await sa.envoyer('delete', '/api/fiches/ressources.materiel', { cle: { id: ids.jete } });
     ids.intervention = await creer('ressources.prestation', { materiel_id: piano, description: 'Changer une corde', date_intervention: d.proche });
-    await creer('ressources.prestation', { materiel_id: piano, description: 'Passée', date_intervention: d.retard });
+    ids.oubliee = await creer('ressources.prestation', { materiel_id: piano, description: 'Oubliée', date_intervention: d.retard });
+    await creer('ressources.prestation', { materiel_id: piano, description: 'Faite', date_intervention: d.proche, date_realisation: d.retard });
     const sortir = async (type: string, plus: object = {}) => creer('ressources.pret', {
       materiel_id: await materiel(`Violon ${randomUUID()}`, { empruntable: 'true', louable: 'true' }), emprunteur_id, type, date_debut: d.debut, date_fin_prevue: d.proche, ...plus });
     ids.pret = await sortir('pret');
@@ -78,14 +79,15 @@ describe('Rappels du matériel (HTTP)', () => {
     await app?.close();
   });
 
-  it('un mois avant par défaut : échéances proches et retards, sans ce qui est fait, rendu, passé ou supprimé', async () => {
+  it('un mois avant par défaut : échéances proches et retards, sans ce qui est fait, rendu ou supprimé', async () => {
     const { reglages, rappels } = await lire();
     expect(reglages).toEqual(UN_MOIS);
-    expect(rappels.map((r) => r.id).sort()).toEqual([ids.retard, ids.limite, ids.intervention, ids.pret, ids.location].sort());
-    expect(rappels[0]).toMatchObject({ type: 'entretien', id: ids.retard, objet: 'Piano (n° P-1)', detail: 'Accord', jours: -3 });
+    expect(rappels.map((r) => r.id).sort()).toEqual([ids.retard, ids.limite, ids.intervention, ids.oubliee, ids.pret, ids.location].sort());
+    expect(rappels.find((r) => r.id === ids.oubliee)).toMatchObject({ type: 'intervention', jours: -3 });
+    expect(rappels.find((r) => r.id === ids.retard)).toMatchObject({ type: 'entretien', objet: 'Piano (n° P-1)', detail: 'Accord', jours: -3 });
     expect(rappels.at(-1)?.id).toBe(ids.limite);
     expect(rappels.find((r) => r.id === ids.pret)).toMatchObject({ type: 'pret', detail: 'Jules Petit', jours: 10 });
-    expect((await sa.envoyer('get', '/api/tableau-de-bord')).body.chiffres.rappels).toBe(5);
+    expect((await sa.envoyer('get', '/api/tableau-de-bord')).body.chiffres.rappels).toBe(6);
   });
 
   it('chaque type a son délai, et les autres paramètres de l’établissement restent', async () => {
@@ -97,7 +99,7 @@ describe('Rappels du matériel (HTTP)', () => {
     expect((await regler({ ...UN_MOIS, entretien: '1_semaine', intervention: '2_mois', pret: 'jamais', location: '2_semaines' })).status).toBe(200);
     const { reglages, rappels } = await lire();
     expect(reglages.pret).toBe('jamais');
-    expect(rappels.map((r) => r.id).sort()).toEqual([ids.retard, ids.intervention, ids.location].sort());
+    expect(rappels.map((r) => r.id).sort()).toEqual([ids.retard, ids.intervention, ids.oubliee, ids.location].sort());
 
     await owner.query('begin');
     await owner.query(`select set_config('app.organisation_id', $1, true)`, [ids.org]);

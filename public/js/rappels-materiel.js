@@ -5,7 +5,7 @@ import { formulaire, liste, pour } from './formulaires.js';
 
 const TYPES = {
   entretien: { titre: 'Entretien', reglage: 'Entretiens prévus', entite: 'ressources.maintenance' },
-  intervention: { titre: 'Intervention', reglage: 'Interventions à venir', entite: 'ressources.prestation' },
+  intervention: { titre: 'Intervention', reglage: 'Interventions prévues', entite: 'ressources.prestation' },
   pret: { titre: 'Prêt', reglage: 'Fin d’un prêt', entite: 'ressources.pret' },
   location: { titre: 'Location', reglage: 'Fin d’une location', entite: 'ressources.pret' },
 };
@@ -53,7 +53,7 @@ export async function afficherRappels(zone, _droits, apres) {
     });
   form.classList.add('grille');
   zone.append(
-    el('p', { class: 'aide' }, rappels.length ? `${resume(rappels)}. ` : '', 'Un rappel disparaît quand l’entretien est marqué réalisé, le retour enregistré ou la date de l’intervention passée.'),
+    el('p', { class: 'aide' }, rappels.length ? `${resume(rappels)}. ` : '', 'Un rappel disparaît quand l’entretien ou l’intervention est marqué réalisé, ou le retour enregistré.'),
     tableau(rappels, [
       { titre: 'Type', tri: 'type', valeurTri: (r) => TYPES[r.type].titre, rendu: (r) => TYPES[r.type].titre },
       { titre: 'Matériel ou salle', tri: 'objet', valeurTri: (r) => r.objet, rendu: (r) => r.objet },

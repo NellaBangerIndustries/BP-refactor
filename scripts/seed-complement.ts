@@ -364,7 +364,7 @@ export async function completer(client: pg.Client, { reparerSeulement = false } 
   for (const id of parLibelle.get('Timbales (jeu de 4)') ?? []) await ins('ressources.maintenance', { materiel_id: id, libelle: 'Changement des peaux', periodicite_mois: 24, date_prevue: iso(plus(AUJ, 120)) });
   for (const id of parLibelle.get('Basson') ?? []) {
     const m = await ins('ressources.maintenance', { materiel_id: id, libelle: 'Révision complète (clétage et tampons)', date_prevue: iso(plus(AUJ, 15)) });
-    await ins('ressources.prestation', { maintenance_id: m, materiel_id: id, prestataire_id: prestataire, date_intervention: iso(plus(AUJ, -5)), description: 'Diagnostic et devis : remplacement des tampons', cout: 60 });
+    await ins('ressources.prestation', { maintenance_id: m, materiel_id: id, prestataire_id: prestataire, date_intervention: iso(plus(AUJ, -5)), date_realisation: iso(plus(AUJ, -5)), description: 'Diagnostic et devis : remplacement des tampons', cout: 60 });
   }
 
   // --- 4. Médiathèque --------------------------------------------------------------------------------

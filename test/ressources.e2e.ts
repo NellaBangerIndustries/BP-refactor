@@ -199,6 +199,65 @@ describe('Matériel, salles, médiathèque (HTTP)', () => {
     expect((await emprunter(a, { date_emprunt: jour(-5) })).status).toBe(201);
   });
 
+  it('une intervention non réalisée et un prêt ne se chevauchent pas, et la disponibilité suit', async () => {
+    const jour = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + n * 86_400_000));
+    const fr = (d: string) => d.split('-').reverse().join('/');
+    const modifier = (entite: string, id: string, valeurs: object) => sa.envoyer('patch', `/api/fiches/${entite}`, { cle: { id }, valeurs });
+    const materiel_id = await creer('ressources.materiel', { libelle: 'Hautbois', empruntable: 'true', louable: 'true' });
+    const dispo = async (id = materiel_id) => (await lire('ressources.materiel', `?filtre=id&valeur=${id}`)).lignes[0].__apercu;
+    const preter = (debut: number, fin: number, plus: object = {}) => envoyer('ressources.pret', { materiel_id, emprunteur_id: personne, date_debut: jour(debut), date_fin_prevue: jour(fin), ...plus });
+    const intervenir = (n: number, plus: object = {}) => envoyer('ressources.prestation', { materiel_id, description: 'Changer les tampons', date_intervention: jour(n), ...plus });
+    const idDe = (res: { status: number; body: { cle: { id: string } } }) => { expect(res.status).toBe(201); return res.body.cle.id; };
+    expect(await dispo()).toBe('Disponible');
+
+    // En intervention depuis 3 jours : pas de prêt qui commence aujourd'hui, mais un prêt déjà rendu se saisit encore.
+    const enCours = idDe(await intervenir(-3));
+    expect(await dispo()).toBe(`En intervention, depuis le ${fr(jour(-3))}`);
+    const refus = await preter(0, 10);
+    expect(refus.status).toBe(400);
+    expect(refus.body.message).toBe(`Indisponible : l'intervention « Changer les tampons » du ${fr(jour(-3))} n'est pas réalisée. Marquez-la réalisée, ou choisissez d'autres dates.`);
+    idDe(await preter(-40, -20, { date_retour: jour(-20) }));
+    expect((await modifier('ressources.prestation', enCours, { date_realisation: jour(1) })).body.message).toMatch(/réalisation ne peut pas être dans le futur/);
+    expect((await modifier('ressources.prestation', enCours, { date_realisation: jour(0) })).status).toBe(200);
+    expect(await dispo()).toBe('Disponible');
+
+    // À venir dans 5 jours : seul un prêt qui couvre ce jour est refusé, prolongation comprise.
+    const prevue = idDe(await intervenir(5));
+    expect(await dispo()).toBe(`Disponible, intervention le ${fr(jour(5))}`);
+    expect((await preter(1, 5)).status).toBe(400);
+    const pret = idDe(await preter(0, 4));
+    expect(await dispo()).toBe(`Prêté, retour prévu le ${fr(jour(4))}`);
+    expect((await modifier('ressources.pret', pret, { date_fin_prevue: jour(6) })).status).toBe(400);
+
+    // Prêté : pas d'intervention pendant ces dates, sauf si elle est déjà faite.
+    const pendant = await intervenir(2);
+    expect(pendant.status).toBe(400);
+    expect(pendant.body.message).toMatch(/un prêt ou une location est enregistré du .* Enregistrez d'abord son retour/);
+    idDe(await intervenir(0, { date_realisation: jour(0) }));
+    expect((await modifier('ressources.prestation', prevue, { date_intervention: jour(3) })).status).toBe(400);
+    expect((await modifier('ressources.pret', pret, { date_retour: jour(1) })).body.message).toMatch(/retour ne peut pas être dans le futur/);
+    expect((await modifier('ressources.pret', pret, { date_retour: jour(0) })).status).toBe(200);
+    expect((await modifier('ressources.prestation', prevue, { date_intervention: jour(3) })).status).toBe(200);
+
+    // Réservé pour plus tard, et matériel qui ne sort pas.
+    idDe(await preter(20, 30, { type: 'location' }));
+    expect((await modifier('ressources.prestation', prevue, { date_realisation: jour(0) })).status).toBe(200);
+    expect(await dispo()).toBe(`Disponible, réservé à partir du ${fr(jour(20))}`);
+    const enclume = await creer('ressources.materiel', { libelle: 'Enclume' });
+    expect(await dispo(enclume)).toBe('Sur place');
+    const casse = await creer('ressources.materiel', { libelle: 'Hautbois cassé', empruntable: 'true', etat: 'a_reparer' });
+    expect(await dispo(casse)).toBe('Indisponible, à réparer');
+    const proposes = (await sa.envoyer('get', '/api/fiches/ressources.pret/options/materiel_id?recherche=Hautbois')).body.options as { id: string }[];
+    expect(proposes.map((o) => o.id)).toEqual([materiel_id]);
+
+    // Même règle pour une salle.
+    const salle_id = await creer('ressources.salle', { site_id: (await lire('socle.site')).lignes[0].id, nom: 'Studio', louable: 'true' });
+    idDe(await envoyer('ressources.prestation', { salle_id, description: 'Peinture', date_intervention: jour(2) }));
+    const louer = (n: number) => envoyer('ressources.pret', { salle_id, type: 'location', emprunteur_id: personne, date_debut: jour(n), date_fin_prevue: jour(n) });
+    expect((await louer(2)).status).toBe(400);
+    expect((await louer(3)).status).toBe(201);
+  });
+
   it('réserve prêts et emprunts aux rôles qui gèrent le matériel ou la médiathèque', async () => {
     // Consultation : seulement personnes.lire (le secrétariat, lui, a désormais tous les droits sauf l'administration).
     const userEmail = `consultation-ressources-${randomUUID()}@test.fr`;

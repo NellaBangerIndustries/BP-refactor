@@ -33,8 +33,8 @@ export async function lireReglages(tx: Tx): Promise<Reglages> {
 }
 
 /**
- * Ce qui arrive à échéance dans le délai choisi, ou l'a dépassée : entretiens non réalisés, prêts et
- * locations non rendus. Une intervention n'a pas d'état « faite » : seules celles à venir sont rappelées.
+ * Ce qui arrive à échéance dans le délai choisi, ou l'a dépassée : entretiens et interventions non
+ * réalisés, prêts et locations non rendus.
  */
 export async function lireRappels(tx: Tx, reglages: Reglages): Promise<Rappel[]> {
   // Sans délai (NULL), la comparaison n'est jamais vraie : aucun rappel de ce type.
@@ -47,7 +47,7 @@ export async function lireRappels(tx: Tx, reglages: Reglages): Promise<Rappel[]>
           from ressources.maintenance where not realisee and date_prevue <= ${limite('entretien')}
         union all
         select 'intervention', id, materiel_id, salle_id, description, date_intervention
-          from ressources.prestation where date_intervention between current_date and ${limite('intervention')}
+          from ressources.prestation where date_realisation is null and date_intervention <= ${limite('intervention')}
         union all
         select p.type, p.id, p.materiel_id, p.salle_id, trim(concat_ws(' ', e.prenom, e.nom)), p.date_fin_prevue
           from ressources.pret p join personnes.personne e on e.id = p.emprunteur_id

@@ -29,26 +29,42 @@ function aujourdhui() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Rang d'une situation pour le tri : en retard, puis en cours, puis rendu. */
+const badge = (texte, classe, info) => el('span', { class: `badge ${classe}`, 'data-info': info }, texte);
+
+/** Pas encore commencé (un emprunt de la médiathèque commence toujours le jour même). */
+const aVenir = (l) => Boolean(l.date_debut) && l.date_debut > aujourdhui();
+
+/** Rang d'une situation pour le tri : en retard, en cours, à venir, puis rendu. */
 function rangSituation(champFinPrevue) {
-  return (l) => (l.date_retour ? 2 : l[champFinPrevue] && l[champFinPrevue] < aujourdhui() ? 0 : 1);
+  return (l) => (l.date_retour ? 3 : l[champFinPrevue] && l[champFinPrevue] < aujourdhui() ? 0 : aVenir(l) ? 2 : 1);
 }
 
-/** Situation d'un prêt ou d'un emprunt : rendu, en retard, ou en cours. */
+/** Situation d'un prêt ou d'un emprunt : rendu, en retard, à venir ou en cours. */
 function situation(champFinPrevue) {
-  return (l) => {
-    if (l.date_retour) return el('span', { class: 'badge neutre', 'data-info': INFOS_SITUATION.rendu }, 'Rendu');
-    if (l[champFinPrevue] && l[champFinPrevue] < aujourdhui()) return el('span', { class: 'badge inactif', 'data-info': INFOS_SITUATION.retard }, 'En retard');
-    return el('span', { class: 'badge', 'data-info': INFOS_SITUATION.enCours }, 'En cours');
-  };
+  return (l) => [
+    () => badge('En retard', 'inactif', INFOS_SITUATION.retard),
+    () => badge('En cours', '', INFOS_SITUATION.enCours),
+    () => badge('À venir', 'neutre', INFOS_SITUATION.aVenir),
+    () => badge('Rendu', 'neutre', INFOS_SITUATION.rendu),
+  ][rangSituation(champFinPrevue)(l)]();
 }
 
-/** Disponibilité d'une notice ou d'un exemplaire, calculée par l'API (`apercu` dans catalogue.ts) : « Emprunté, retour prévu le… ». */
+/** Même lecture pour une intervention : en retard, en cours (aujourd'hui), à venir, réalisée. */
+const rangIntervention = (l) => (l.date_realisation ? 3 : l.date_intervention < aujourdhui() ? 0 : l.date_intervention > aujourdhui() ? 2 : 1);
+const situationIntervention = (l) => [
+  () => badge('En retard', 'inactif', INFOS_SITUATION.interventionRetard),
+  () => badge('En cours', '', INFOS_SITUATION.interventionEnCours),
+  () => badge('À venir', 'neutre', INFOS_SITUATION.interventionAVenir),
+  () => el('span', { class: 'disponibilite' }, badge('Réalisée', '', INFOS_SITUATION.interventionRealisee), el('small', { class: 'aide' }, `le ${dateFr(l.date_realisation)}`)),
+][rangIntervention(l)]();
+
+const SORTIS = ['Emprunté', 'Prêté', 'Loué', 'En intervention'];
+/** Disponibilité d'une notice, d'un exemplaire ou d'un matériel, calculée par l'API (`apercu` dans catalogue.ts) : « Emprunté, retour prévu le… ». */
 const DISPONIBILITE = {
   titre: 'Disponibilité', info: INFOS_SITUATION.disponibilite,
   rendu: (l) => {
     const [etat, ...precision] = (l.__apercu ?? '—').split(', ');
-    const classe = etat === 'Disponible' ? 'badge' : etat === 'Emprunté' ? 'badge inactif' : 'badge neutre';
+    const classe = etat === 'Disponible' ? 'badge' : SORTIS.includes(etat) ? 'badge inactif' : 'badge neutre';
     return el('span', { class: 'disponibilite' }, el('span', { class: classe }, etat), precision.length ? el('small', { class: 'aide' }, precision.join(', ')) : '');
   },
   tri: 'disponibilite', valeurTri: (l) => l.__apercu,
@@ -68,7 +84,16 @@ const confirmerRetour = (l, date) => {
 const avertirRetour = (v, ligne) => (ligne && !ligne.date_retour && v.date_retour ? confirmerRetour(ligne, v.date_retour) : null);
 
 /** Action en un clic : enregistrer le retour d'un prêt ou d'un emprunt (aujourd'hui). */
-const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la date d’aujourd’hui.', si: (l) => !l.date_retour, valeurs: () => ({ date_retour: aujourdhui() }), confirmation: (l) => confirmerRetour(l, aujourdhui()), annonce: 'Retour enregistré.' };
+const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la date d’aujourd’hui.', si: (l) => !l.date_retour && !aVenir(l), valeurs: () => ({ date_retour: aujourdhui() }), confirmation: (l) => confirmerRetour(l, aujourdhui()), annonce: 'Retour enregistré.' };
+
+/** Fenêtre montrée avant de noter une intervention comme faite. */
+const confirmerIntervention = (l, date) => {
+  const objet = l.materiel_id__libelle ?? l.salle_id__libelle;
+  return {
+    texte: `Confirmer que l’intervention « ${l.description} »${objet ? `, sur « ${objet} »,` : ''} est réalisée ? Date : ${dateFr(date)}.`,
+    action: 'Marquer réalisée',
+  };
+};
 
 /**
  * Par entité : titre de l'onglet, nom d'une fiche, colonnes de la liste, sous-listes
@@ -87,7 +112,7 @@ const RETOUR = { libelle: 'Enregistrer le retour', info: 'Note le retour à la d
  *  - creation : onglet qui remplace le bouton « Nouvelle fiche », pour qui peut l'ouvrir ;
  *  - replie : sous-listes en menus déroulants, fermés au départ, avec leur nombre de fiches ;
  *  - groupes : champs moins courants du formulaire, rangés dans un menu déroulant, { titre, champs } ;
- *  - dans enfants : discrets (colonnes en moins dans cette sous-liste), prochaines (date : les prochaines d'abord) ;
+ *  - dans enfants : prochaines (date : les prochaines d'abord) ;
  *  - discrets : champs montrés dans la liste de l'onglet et sur la fiche, mais pas dans les sous-listes des autres fiches ;
  *  - vides : ce que signifie un champ laissé vide, à la place de « aucun » (ex. « Tous les sites ») ;
  *  - confirmation (dans actions) : fonction(ligne) → { texte, action }, fenêtre montrée avant l'action ;
@@ -154,7 +179,7 @@ export const ECRANS = {
       louable: 'Peut être louée à un tiers.',
     },
     enfants: [
-      { entite: 'ressources.materiel', par: 'salle_id', titre: 'Matériel de la salle', ajout: 'materiel-salle', discrets: ['empruntable', 'louable'], detacher: 'Il reste dans la section Matériel, sans salle.' },
+      { entite: 'ressources.materiel', par: 'salle_id', titre: 'Matériel de la salle', ajout: 'materiel-salle', detacher: 'Il reste dans la section Matériel, sans salle.' },
       { entite: 'pedagogie.seance', par: 'salle_id', titre: 'Planning : séances dans cette salle', prochaines: 'debut' },
       { entite: 'pedagogie.cours', par: 'salle_id', titre: 'Cours réguliers dans cette salle' },
       { entite: 'ressources.pret', par: 'salle_id', titre: 'Prêts et locations', cacher: ['materiel_id'] },
@@ -297,7 +322,8 @@ export const ECRANS = {
   'pedagogie.enseignant_discipline': { titre: 'Disciplines enseignées', fiche: 'habilitation', liste: ['enseignant_id', 'classe_id'] },
 
   'ressources.materiel': {
-    titre: 'Inventaire', fiche: 'matériel', liste: ['libelle', 'quantite', 'numero_inventaire', 'categorie_id', 'etat', 'empruntable', 'louable', 'salle_id'],
+    titre: 'Inventaire', fiche: 'matériel', liste: ['libelle', 'quantite', 'numero_inventaire', 'categorie_id', 'etat', 'salle_id'],
+    calculees: [{ ...DISPONIBILITE, info: INFOS_SITUATION.disponibiliteMateriel }],
     aides: {
       categorie_id: 'Liste « categorie_materiel » : ses valeurs se créent dans Mon établissement › Listes de valeurs.',
       quantite: 'Pour des objets identiques, ex. 20 chaises. Laissez 1 pour un matériel qui se prête ou se loue.',
@@ -336,8 +362,20 @@ export const ECRANS = {
   },
   'ressources.prestation': {
     titre: 'Interventions', fiche: 'intervention', liste: ['date_intervention', 'description', 'materiel_id', 'salle_id', 'prestataire_id', 'cout'],
-    aides: { prestataire_id: 'Une entreprise ou un artisan, créé dans Personnes › Partenaires.' },
+    libelles: { date_intervention: 'Prévue le' },
+    aides: {
+      prestataire_id: 'Une entreprise ou un artisan, créé dans Personnes › Partenaires.',
+      date_intervention: 'Le matériel ou la salle ne peut pas être prêté ce jour-là, puis tant que l’intervention n’est pas réalisée.',
+      date_realisation: 'À remplir une fois l’intervention faite : la situation passe à « Réalisée ».',
+    },
     unParmi: [['materiel_id', 'salle_id']],
+    avertir: (v, ligne) => (ligne && !ligne.date_realisation && v.date_realisation ? confirmerIntervention(ligne, v.date_realisation) : null),
+    calculees: [{ titre: 'Situation', info: INFOS_SITUATION.intervention, rendu: situationIntervention, tri: 'situation', valeurTri: rangIntervention }],
+    actions: [{
+      libelle: 'Marquer réalisée', info: 'Note l’intervention comme faite aujourd’hui.', si: (l) => !l.date_realisation, valeurs: () => ({ date_realisation: aujourdhui() }),
+      confirmation: (l) => confirmerIntervention(l, aujourdhui()),
+      annonce: (l) => (l.materiel_id ? 'Intervention réalisée. Pensez à mettre à jour l’état du matériel s’il a changé.' : 'Intervention réalisée.'),
+    }],
   },
 
   'ressources.notice_media': {

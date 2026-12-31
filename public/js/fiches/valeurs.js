@@ -39,7 +39,7 @@ const LIBELLES_COLONNES = {
   empruntable: 'Empruntable (prêt)', louable: 'Louable (location)', date_fin_prevue: 'Fin prévue',
   date_retour_prevue: 'Retour prévu', date_retour: 'Rendu le', date_emprunt: 'Emprunté le',
   periodicite_mois: 'Périodicité (mois)', date_prevue: 'Date prévue', realisee: 'Réalisé',
-  maintenance_id: 'Entretien lié', prestataire_id: 'Prestataire', date_intervention: 'Date d’intervention',
+  maintenance_id: 'Entretien lié', prestataire_id: 'Prestataire', date_intervention: 'Date d’intervention', date_realisation: 'Réalisée le',
   notice_media_id: 'Notice', exemplaire_id: 'Exemplaire', artiste_id: 'Artiste', isbn_ismn: 'ISBN / ISMN',
   annee_edition: 'Année d’édition', etat_depart: 'État au départ', etat_retour: 'État au retour',
 };

@@ -444,7 +444,7 @@ async function remplirSousListe(panneau, ctx, enfant, idParent) {
   panneau.replaceChildren(
     titre,
     tableau(lignes, [
-      ...colonnesListe(enfant.entite, description, [enfant.par, ...(enfant.cacher ?? []), ...(enfant.discrets ?? []), ...(ecran.discrets ?? [])]),
+      ...colonnesListe(enfant.entite, description, [enfant.par, ...(enfant.cacher ?? []), ...(ecran.discrets ?? [])]),
       {
         titre: '',
         rendu: (l) => el('div', { class: 'actions' },

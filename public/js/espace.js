@@ -28,6 +28,7 @@ export async function afficherEspace(zone) {
   const etatRetour = (x) => {
     if (x.retour) return el('span', { class: 'badge neutre' }, `Rendu le ${dateCourte(x.retour)}`);
     if (x.fin_prevue < auj) return el('span', { class: 'badge inactif' }, 'En retard');
+    if (x.debut > auj) return el('span', { class: 'badge neutre' }, 'À venir');
     return el('span', { class: 'badge' }, 'En cours');
   };
 
